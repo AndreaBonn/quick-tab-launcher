@@ -8,6 +8,8 @@ const {
   formatKey,
   getFooterHints,
   renderFooterHints,
+  HINTS,
+  HINT_SETS,
 } = require("../src/hints.js");
 const { createIcon, ICON_SHAPES } = require("../src/icons.js");
 
@@ -79,6 +81,55 @@ describe("getFooterHints", () => {
   });
 });
 
+describe("HINTS table", () => {
+  it("pins the keys of every hint", () => {
+    const keys = Object.fromEntries(
+      Object.entries(HINTS).map(([id, hint]) => [id, hint.keys]),
+    );
+    expect(keys).toEqual({
+      "enter-go": ["↵"],
+      "enter-open": ["↵"],
+      "enter-run": ["↵"],
+      navigate: ["↑↓"],
+      "new-tab": ["Ctrl", "↵"],
+      actions: [">"],
+      group: ["Alt", "G"],
+      fulltext: ["Alt", "C"],
+      folders: ["/"],
+      "open-all": ["Alt", "↵"],
+      back: ["⌫"],
+      "close-tab": ["Alt", "W"],
+      undo: ["Alt", "Z"],
+      esc: ["Esc"],
+      help: ["?"],
+      "help-less": ["?"],
+    });
+  });
+
+  it("every hint used by a set exists and has a label in it and en", () => {
+    const { I18N_MESSAGES } = require("../src/i18n.js");
+    for (const [setName, ids] of Object.entries(HINT_SETS)) {
+      for (const id of ids) {
+        expect(HINTS[id], `${setName}: ${id}`).toBeDefined();
+        for (const locale of ["it", "en"]) {
+          expect(
+            I18N_MESSAGES[locale][HINTS[id].label],
+            `${locale} label of ${id}`,
+          ).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("renders the Italian and English labels, not the message keys", () => {
+    const footer = document.createElement("div");
+    setLocaleFromStorage("en");
+    renderFooterHints(footer, { mode: "search", expanded: false, isMac: false });
+    expect(footer.querySelector(".qal-hint").textContent).toBe("↵ open");
+    setLocaleFromStorage("it");
+  });
+});
+
 describe("renderFooterHints", () => {
   let footer;
 
@@ -95,7 +146,7 @@ describe("renderFooterHints", () => {
     });
     const first = footer.querySelector(".qal-hint");
     expect(first.querySelector("kbd").textContent).toBe("↵");
-    expect(first.textContent).toContain(t("hints.open"));
+    expect(first.textContent).toBe("↵ apri");
   });
 
   it("renders Mac modifiers on Mac", () => {
@@ -168,6 +219,13 @@ describe("isAltShortcut", () => {
         "z",
       ),
     ).toBe(false);
+  });
+
+  it("leaves Cmd+Alt (metaKey) to the browser", () => {
+    expect(
+      isAltShortcut(ev({ altKey: true, metaKey: true, code: "KeyG", key: "g" }), "g"),
+    ).toBe(false);
+    expect(isAltShortcut(ev({ altKey: true, code: "KeyG", key: "g" }), "g")).toBe(true);
   });
 
   it("ignores other letters and plain keys", () => {

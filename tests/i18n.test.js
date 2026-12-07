@@ -252,11 +252,41 @@ describe("i18n - user-facing wording", () => {
   });
 
   it("Italian texts use accented vowels, not keyboard fallbacks", () => {
-    const unaccented = /\b(piu|perche|puo|gia|cosi|e')\b/i;
+    const unaccented = /\b(piu|perche|puo|gia|cosi)\b|(?<!\w)e'(?=\s|$)/i;
     for (const [key, value] of Object.entries(I18N_MESSAGES.it)) {
       expect(unaccented.test(value), `IT key "${key}": ${value}`).toBe(false);
     }
     expect(unaccented.test("piu lento")).toBe(true);
+    expect(unaccented.test("e' lento")).toBe(true);
+    expect(unaccented.test("un'altra pagina")).toBe(false);
+  });
+
+  it("every key exists in both locales", () => {
+    expect(Object.keys(I18N_MESSAGES.en).sort()).toEqual(
+      Object.keys(I18N_MESSAGES.it).sort(),
+    );
+  });
+
+  it("each key uses the same {{placeholders}} in it and en", () => {
+    const names = (text) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+    expect(names("{{b}} e {{a}} {{a}}")).toEqual(["a", "a", "b"]);
+    for (const [key, itText] of Object.entries(I18N_MESSAGES.it)) {
+      const enText = I18N_MESSAGES.en[key];
+      expect(names(enText ?? ""), `key "${key}"`).toEqual(names(itText));
+    }
+  });
+
+  it("a .one plural variant exists in both locales or in neither", () => {
+    const oneKeys = (locale) =>
+      Object.keys(I18N_MESSAGES[locale]).filter((k) => k.endsWith(".one")).sort();
+    expect(oneKeys("it").length).toBeGreaterThan(0);
+    expect(oneKeys("en")).toEqual(oneKeys("it"));
+    for (const locale of ["it", "en"]) {
+      for (const key of oneKeys(locale)) {
+        const base = key.replace(/\.one$/, "");
+        expect(I18N_MESSAGES[locale][base], `${locale} "${base}"`).toBeTruthy();
+      }
+    }
   });
 
   it("command descriptions do not repeat the command label", () => {
