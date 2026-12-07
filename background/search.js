@@ -1,7 +1,7 @@
 /* global browser, QAL_CONFIG, fuzzyScore, deduplicateResults, isPrivilegedUrl, extractDomain, buildFolderIndex, folderPathOf, parseFolderQuery, matchFolders, collectFolderGroups */
 
 async function handleSearch(query, senderWindowId) {
-  const q = query.trim().toLowerCase();
+  const q = typeof query === "string" ? query.trim().toLowerCase() : "";
   if (!q) return { tabs: [], bookmarks: [], history: [] };
 
   const [tabs, bookmarks, history] = await Promise.all([

@@ -155,29 +155,25 @@ function logRouteFailure(action) {
     console.warn(`Quick TAB Launcher: "${action}" handler failed`, err);
 }
 
+// The panel waits on these replies: a failure must still answer, or the
+// panel stays on its loading state with no way out.
+function answerOrFail(action, operation, sendResponse) {
+  operation.then(sendResponse).catch((err) => {
+    logRouteFailure(action)(err);
+    sendResponse({ error: "unavailable" });
+  });
+  return true;
+}
+
 const MESSAGE_ROUTES = {
   search: (message, sender, sendResponse) => {
     const senderWindowId = sender.tab?.windowId;
-    handleSearch(message.query, senderWindowId)
-      .then(sendResponse)
-      .catch(logRouteFailure("search"));
-    return true;
+    return answerOrFail("search", handleSearch(message.query, senderWindowId), sendResponse);
   },
-  "search-folders": (message, _sender, sendResponse) => {
-    searchBookmarkFolders(message.query)
-      .then(sendResponse)
-      .catch(logRouteFailure("search-folders"));
-    return true;
-  },
-  "open-bookmarks": (message, sender, sendResponse) => {
-    openBookmarks(message.urls, sender.tab?.windowId)
-      .then(sendResponse)
-      .catch((err) => {
-        logRouteFailure("open-bookmarks")(err);
-        sendResponse({ error: "unavailable" });
-      });
-    return true;
-  },
+  "search-folders": (message, _sender, sendResponse) =>
+    answerOrFail("search-folders", searchBookmarkFolders(message.query), sendResponse),
+  "open-bookmarks": (message, sender, sendResponse) =>
+    answerOrFail("open-bookmarks", openBookmarks(message.urls, sender.tab?.windowId), sendResponse),
   navigate: (message, sender) => {
     handleNavigate(message, sender.tab?.id).catch(logRouteFailure("navigate"));
     return false;

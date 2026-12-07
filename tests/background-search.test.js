@@ -257,6 +257,9 @@ describe("background.js - search handler", () => {
   });
 
   it("returns empty results for empty query", async () => {
+    const { handleSearch } = require("../background/search.js");
+    expect(await handleSearch(undefined, 1)).toEqual({ tabs: [], bookmarks: [], history: [] });
+    expect(await handleSearch(42, 1)).toEqual({ tabs: [], bookmarks: [], history: [] });
     const sendResponse = vi.fn();
     messageListener(
       { action: "search", query: "   " },
