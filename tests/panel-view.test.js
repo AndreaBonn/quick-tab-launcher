@@ -64,6 +64,31 @@ describe("panel view", () => {
     expect(panel.elements.results.querySelector('[aria-selected="true"]').textContent).toContain("Page 1");
   });
 
+  it.each([-1, 2, 99])("ignores selectIndex(%i) on a 2-row list and keeps the state", (index) => {
+    const panel = setup();
+    showTabs(panel);
+    panel.view.selectIndex(1);
+    const confirm = document.createElement("span");
+    confirm.className = "qal-confirm";
+    panel.elements.results.append(confirm);
+    panel.state.pendingConfirmId = "close";
+    panel.view.selectIndex(index);
+    expect(panel.state.selectedIndex).toBe(1);
+    expect(panel.state.pendingConfirmId).toBe("close");
+    expect(panel.elements.results.querySelector(".qal-confirm")).not.toBeNull();
+    expect(panel.elements.results.querySelector('[aria-selected="true"]').dataset.id).toBe("2");
+  });
+
+  it("selects an in-range index, clears the pending confirmation and announces the row", () => {
+    const panel = setup();
+    showTabs(panel);
+    panel.state.pendingConfirmId = "close";
+    panel.view.selectIndex(1);
+    expect(panel.state.selectedIndex).toBe(1);
+    expect(panel.state.pendingConfirmId).toBeNull();
+    expect(panel.elements.input.getAttribute("aria-activedescendant")).toBe("qal-option-1");
+  });
+
   it("keeps an empty list unselected", () => {
     const panel = setup();
     panel.view.selectNext();
@@ -155,18 +180,39 @@ describe("panel view", () => {
   it("renders footer modes and toggles expanded help", () => {
     const panel = setup();
     panel.view.renderFooter();
-    const recent = panel.elements.footer.textContent;
+    expect(panel.elements.footer.textContent).toBe("\u21B5 go to tab\u2191\u2193 choose> actions? all keys");
     panel.view.setFooterMode("search");
     expect(panel.state.footerMode).toBe("search");
-    expect(panel.elements.footer.textContent).not.toBe(recent);
-    const search = panel.elements.footer.textContent;
+    const search = "\u21B5 openCtrl\u21B5 new tabAltG by site? all keys";
+    expect(panel.elements.footer.textContent).toBe(search);
     panel.view.setFooterMode("search");
     expect(panel.elements.footer.textContent).toBe(search);
+    expect(panel.elements.footer.querySelectorAll(".qal-hint")).toHaveLength(4);
     panel.view.toggleHelp();
     expect(panel.elements.footer.querySelector('[data-qal-action="toggle-help"]').getAttribute("aria-expanded")).toBe("true");
-    expect(panel.elements.footer.textContent.length).toBeGreaterThan(search.length);
+    expect(panel.elements.footer.querySelectorAll(".qal-hint")).toHaveLength(12);
+    expect(panel.elements.footer.querySelector('[data-qal-action="toggle-help"]').textContent).toBe("? fewer keys");
     panel.view.toggleHelp();
     expect(panel.elements.footer.textContent).toBe(search);
+  });
+
+  describe("key names follow the platform", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const keysFor = (platform) => {
+      vi.stubGlobal("navigator", { platform });
+      const panel = setup();
+      panel.view.setFooterMode("search");
+      return [...panel.elements.footer.querySelectorAll("kbd")].map((el) => el.textContent);
+    };
+
+    it("shows the Mac symbols on MacIntel", () => {
+      expect(keysFor("MacIntel")).toEqual(["\u21B5", "\u2318", "\u21B5", "\u2325", "G", "?"]);
+    });
+
+    it("keeps Ctrl and Alt elsewhere", () => {
+      expect(keysFor("Linux x86_64")).toEqual(["\u21B5", "Ctrl", "\u21B5", "Alt", "G", "?"]);
+    });
   });
 
   it("shows undo with its count and expires exactly after 8000 ms", () => {

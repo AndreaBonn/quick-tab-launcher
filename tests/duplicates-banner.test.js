@@ -38,8 +38,9 @@ describe("duplicates banner", () => {
     await p.banner.checkDuplicates();
     expect(p.browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "get-duplicate-count" });
     expect(p.browser.storage.local.get).toHaveBeenCalledWith(dismissedKey);
-    expect(p.slot.querySelector(".qal-duplicate-banner").textContent).toContain(tCount("duplicates.banner", 2));
-    expect(p.slot.querySelector(".qal-duplicate-dismiss").textContent).toBe(t("duplicates.dismiss"));
+    expect(p.slot.querySelector(".qal-duplicate-headline").textContent).toBe("2 duplicate tabs");
+    expect(p.slot.querySelector(".qal-duplicate-action").textContent).toBe("Close copies");
+    expect(p.slot.querySelector(".qal-duplicate-dismiss").textContent).toBe("Not now");
     expect(p.warn).not.toHaveBeenCalled();
   });
 
@@ -124,9 +125,8 @@ describe("duplicates banner", () => {
     await p.banner.checkDuplicates();
     p.browser.storage.local.set.mockRejectedValueOnce(error);
     p.banner.dismiss(p.slot.firstElementChild);
-    await Promise.resolve();
     expect(p.slot.childElementCount).toBe(0);
-    expect(p.warn).toHaveBeenCalledExactlyOnceWith("Quick TAB Launcher: save failed", error);
+    await vi.waitFor(() => expect(p.warn).toHaveBeenCalledExactlyOnceWith("Quick TAB Launcher: save failed", error));
   });
 
   it("logs closing failures without notifying success and notifies on a subsequent success", async () => {
@@ -161,8 +161,7 @@ describe("duplicates banner", () => {
     delete p.browser.store[dismissedKey];
     await p.banner.checkDuplicates();
     p.slot.querySelector(".qal-duplicate-action").click();
-    await Promise.resolve();
-    expect(p.onClosed).toHaveBeenCalledExactlyOnceWith(2);
+    await vi.waitFor(() => expect(p.onClosed).toHaveBeenCalledExactlyOnceWith(2));
     expect(bubbled).toHaveBeenCalledTimes(1);
   });
 

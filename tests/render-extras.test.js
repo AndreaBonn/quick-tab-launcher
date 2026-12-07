@@ -17,7 +17,7 @@ const { fuzzyMatch, highlightFuzzyMatch } = require("../src/fuzzy.js");
 globalThis.fuzzyMatch = fuzzyMatch;
 globalThis.highlightFuzzyMatch = highlightFuzzyMatch;
 
-const { t, tCount } = require("../src/i18n.js");
+const { t, tCount, setLocaleFromStorage } = require("../src/i18n.js");
 
 globalThis.tCount = tCount;
 
@@ -36,16 +36,23 @@ const {
 } = require("../src/render-views.js");
 const { renderDuplicateBanner } = require("../content/duplicates-banner.js");
 
+beforeEach(() => setLocaleFromStorage("it"));
+
 describe("fuzzyHighlightOrFallback", () => {
-  it("uses fuzzy highlighting when match found", () => {
-    const result = fuzzyHighlightOrFallback("Facebook", "fbk");
-    expect(result).toContain('<mark class="qal-highlight">');
-    expect(result).toContain("F");
+  it("marks each matched character of a scattered fuzzy match", () => {
+    expect(fuzzyHighlightOrFallback("Facebook", "fbk")).toBe(
+      '<mark class="qal-highlight">F</mark>ace<mark class="qal-highlight">b</mark>oo<mark class="qal-highlight">k</mark>',
+    );
   });
 
-  it("falls back to substring highlight when no fuzzy match", () => {
-    const result = fuzzyHighlightOrFallback("Hello World", "world");
-    expect(result).toContain('<mark class="qal-highlight">World</mark>');
+  it("marks a contiguous match as one run, ignoring case", () => {
+    expect(fuzzyHighlightOrFallback("Hello World", "world")).toBe(
+      'Hello <mark class="qal-highlight">World</mark>',
+    );
+  });
+
+  it("returns the text unmarked when the query matches nothing", () => {
+    expect(fuzzyHighlightOrFallback("Hello", "xyz")).toBe("Hello");
   });
 
   it("returns escaped text for empty query", () => {
@@ -70,7 +77,9 @@ describe("createResultText", () => {
       "fbk",
     );
     const title = container.querySelector(".qal-result-title");
-    expect(title.innerHTML).toContain('<mark class="qal-highlight">');
+    expect(title.innerHTML).toBe(
+      '<mark class="qal-highlight">F</mark>ace<mark class="qal-highlight">b</mark>oo<mark class="qal-highlight">k</mark>',
+    );
   });
 });
 
@@ -125,9 +134,54 @@ describe("renderCommandResults", () => {
     expect(count.textContent).toBe("2");
   });
 
-  it("renders no-results when commands array is empty", () => {
+  it("echoes the query in the empty state when no command matches", () => {
     renderCommandResults(container, [], "xyz", -1);
-    expect(container.querySelector(".qal-empty-state")).toBeTruthy();
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Nessun risultato per \u00abxyz\u00bb",
+    );
+    expect(container.getAttribute("role")).toBe("status");
+  });
+
+  it("shows the > prompt in the empty state when the query is empty", () => {
+    renderCommandResults(container, [], "", -1);
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Nessun risultato per \u00ab>\u00bb",
+    );
+  });
+
+  describe("unfiltered grouped list", () => {
+    const cmd = (id, group) => ({ id, group, icon: "x", label: id, description: "" });
+
+    it("renders a single section when only the current-tab group is present", () => {
+      renderCommandResults(container, [cmd("a", "current"), cmd("b", "current")], "", 0);
+      const sections = [...container.querySelectorAll(".qal-section")];
+      expect(sections.map((el) => el.dataset.section)).toEqual(["command-current"]);
+      expect(sections[0].querySelector(".qal-section-title").textContent).toBe("Scheda attuale");
+      expect(sections[0].querySelector(".qal-section-count").textContent).toBe("2");
+    });
+
+    it("lists the tabs group first and continues data-index into the second group", () => {
+      renderCommandResults(
+        container,
+        [cmd("c1", "current"), cmd("t1", "tabs"), cmd("t2", "tabs")],
+        "",
+        0,
+      );
+      const sections = [...container.querySelectorAll(".qal-section")];
+      expect(sections.map((el) => el.dataset.section)).toEqual(["command-tabs", "command-current"]);
+      const rows = [...container.querySelectorAll(".qal-result-item")].map((el) => [
+        el.dataset.id,
+        el.dataset.index,
+      ]);
+      expect(rows).toEqual([["t1", "0"], ["t2", "1"], ["c1", "2"]]);
+    });
+
+    it("uses one flat section when a query is typed, even for grouped commands", () => {
+      renderCommandResults(container, [cmd("t1", "tabs"), cmd("c1", "current")], "x", 0);
+      const sections = [...container.querySelectorAll(".qal-section")];
+      expect(sections.map((el) => el.dataset.section)).toEqual(["commands"]);
+      expect(sections[0].querySelector(".qal-section-title").textContent).toBe("Azioni");
+    });
   });
 
   it("highlights matching characters in label", () => {
@@ -144,7 +198,19 @@ describe("renderCommandResults", () => {
     renderCommandResults(container, commands, "chi", 0);
 
     const title = container.querySelector(".qal-result-title");
-    expect(title.innerHTML).toContain('<mark class="qal-highlight">');
+    expect(title.innerHTML).toBe(
+      '<mark class="qal-highlight">Chi</mark>udi schede',
+    );
+  });
+
+  it("escapes a label without match indices", () => {
+    const commands = [
+      { id: "x", icon: "x", label: "<b>Raw</b>", description: "", matchIndices: null },
+    ];
+    renderCommandResults(container, commands, "", 0);
+    const title = container.querySelector(".qal-result-title");
+    expect(title.querySelector("b")).toBeNull();
+    expect(title.textContent).toBe("<b>Raw</b>");
   });
 
   it("sets selection on specified index", () => {
@@ -226,7 +292,10 @@ describe("renderRecentTabs", () => {
     });
 
     const sections = container.querySelectorAll(".qal-section");
-    expect(sections).toHaveLength(2);
+    expect([...sections].map((el) => el.dataset.section)).toEqual([
+      "recent-active",
+      "recent-closed",
+    ]);
   });
 
   it("renders empty state when no data", () => {
@@ -235,7 +304,10 @@ describe("renderRecentTabs", () => {
       recentlyClosed: [],
     });
 
-    expect(container.querySelector(".qal-empty-state")).toBeTruthy();
+    expect(container.querySelector(".qal-empty-state").textContent).toBe(
+      "Inizia a digitare per cercare...",
+    );
+    expect(container.getAttribute("role")).toBe("status");
   });
 
   it("assigns sequential indices across sections", () => {
@@ -267,10 +339,59 @@ describe("renderDuplicateBanner", () => {
     renderDuplicateBanner(container, { count: 3 });
     const banner = container.querySelector(".qal-duplicate-banner");
     expect(banner).toBeTruthy();
-    expect(banner.querySelector(".qal-duplicate-text").textContent).toContain(
-      "3",
+    expect(banner.querySelector(".qal-duplicate-headline").textContent).toBe(
+      "3 schede doppie",
     );
-    expect(banner.querySelector(".qal-duplicate-action")).toBeTruthy();
+    expect(banner.querySelector(".qal-duplicate-action").textContent).toBe(
+      "Chiudi le copie",
+    );
+    expect(banner.querySelector(".qal-duplicate-dismiss").textContent).toBe(
+      "Non ora",
+    );
+    expect(banner.querySelector(".qal-duplicate-list")).toBeNull();
+  });
+
+  it("uses the singular headline for a single duplicate (F29)", () => {
+    renderDuplicateBanner(container, { count: 1 });
+    expect(container.querySelector(".qal-duplicate-headline").textContent).toBe(
+      "1 scheda doppia",
+    );
+  });
+
+  it("lists each duplicated page with its extra copies, then the remainder (F29)", () => {
+    renderDuplicateBanner(container, {
+      count: 5,
+      groups: [
+        { title: "A", url: "https://a.com", extra: 2 },
+        { title: "B", url: "https://b.com", extra: 1 },
+      ],
+      more: 3,
+    });
+    const items = [...container.querySelectorAll(".qal-duplicate-list li")].map(
+      (li) => li.textContent,
+    );
+    expect(items).toEqual(["A (2 in più)", "B (1 in più)", "e altre 3 pagine"]);
+  });
+
+  it("uses the singular for exactly one more page (F29)", () => {
+    renderDuplicateBanner(container, {
+      count: 3,
+      groups: [{ title: "A", url: "https://a.com", extra: 2 }],
+      more: 1,
+    });
+    const items = [...container.querySelectorAll(".qal-duplicate-list li")].map(
+      (li) => li.textContent,
+    );
+    expect(items).toEqual(["A (2 in più)", "e un'altra pagina"]);
+  });
+
+  it("omits the remainder line when nothing is left out", () => {
+    renderDuplicateBanner(container, {
+      count: 2,
+      groups: [{ title: "A", url: "https://a.com", extra: 2 }],
+      more: 0,
+    });
+    expect(container.querySelectorAll(".qal-duplicate-list li")).toHaveLength(1);
   });
 
   it("inserts banner at top of container", () => {
@@ -290,8 +411,8 @@ describe("renderDuplicateBanner", () => {
     const banners = container.querySelectorAll(".qal-duplicate-banner");
     expect(banners).toHaveLength(1);
     expect(
-      banners[0].querySelector(".qal-duplicate-text").textContent,
-    ).toContain("5");
+      banners[0].querySelector(".qal-duplicate-headline").textContent,
+    ).toBe("5 schede doppie");
   });
 });
 
@@ -376,17 +497,23 @@ describe("renderGroupedResults", () => {
     renderGroupedResults(container, results, "", 0);
 
     const sections = container.querySelectorAll(".qal-section");
-    expect(sections).toHaveLength(2);
+    expect([...sections].map((el) => el.dataset.section)).toEqual([
+      "bookmarks",
+      "history",
+    ]);
   });
 
-  it("shows no-results for empty results", () => {
+  it("shows no-results with the query for empty results", () => {
     renderGroupedResults(
       container,
       { tabs: [], bookmarks: [], history: [] },
       "test",
       -1,
     );
-    expect(container.querySelector(".qal-empty-state")).toBeTruthy();
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Nessun risultato per \u00abtest\u00bb",
+    );
+    expect(container.getAttribute("role")).toBe("status");
   });
 
   it("maintains correct global indexing across domain groups", () => {
@@ -401,10 +528,12 @@ describe("renderGroupedResults", () => {
 
     renderGroupedResults(container, results, "", 0);
 
-    const items = container.querySelectorAll(".qal-result-item");
-    expect(items[0].dataset.index).toBe("0");
-    expect(items[1].dataset.index).toBe("1");
-    expect(items[2].dataset.index).toBe("2");
+    const items = [...container.querySelectorAll(".qal-result-item")];
+    expect(items.map((el) => [el.dataset.id, el.dataset.index])).toEqual([
+      ["1", "0"],
+      ["2", "1"],
+      ["b1", "2"],
+    ]);
   });
 });
 
@@ -458,6 +587,34 @@ describe("renderResults with fuzzy highlighting", () => {
     renderResults(container, results, "fbk", 0);
 
     const title = container.querySelector(".qal-result-title");
-    expect(title.innerHTML).toContain('<mark class="qal-highlight">');
+    expect(title.innerHTML).toBe(
+      '<mark class="qal-highlight">F</mark>ace<mark class="qal-highlight">b</mark>oo<mark class="qal-highlight">k</mark>',
+    );
+  });
+
+  it("orders sections tabs, bookmarks, history whatever the key order of the results", () => {
+    const container = document.createElement("div");
+    const results = {
+      history: [{ id: "h", title: "H", url: "https://h.com" }],
+      bookmarks: [{ id: "b", title: "B", url: "https://b.com" }],
+      tabs: [{ id: 1, title: "T", url: "https://t.com", favIconUrl: null }],
+    };
+
+    renderResults(container, results, "", 0);
+
+    expect(
+      [...container.querySelectorAll(".qal-section")].map((el) => el.dataset.section),
+    ).toEqual(["tabs", "bookmarks", "history"]);
+    expect(
+      [...container.querySelectorAll(".qal-result-item")].map((el) => el.dataset.index),
+    ).toEqual(["0", "1", "2"]);
+  });
+
+  it("echoes the query when nothing matches", () => {
+    const container = document.createElement("div");
+    renderResults(container, { tabs: [], bookmarks: [], history: [] }, "zzz", -1);
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Nessun risultato per \u00abzzz\u00bb",
+    );
   });
 });

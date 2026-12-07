@@ -40,12 +40,8 @@ describe("enter hint on rows (A3)", () => {
       "",
       1,
     );
-    expect(tab.querySelector(".qal-enter-hint").textContent).toContain(
-      t("enterHint.tab"),
-    );
-    expect(closed.querySelector(".qal-enter-hint").textContent).toContain(
-      t("enterHint.reopen"),
-    );
+    expect(tab.querySelector(".qal-enter-hint").textContent).toBe("\u21B5 Vai alla scheda");
+    expect(closed.querySelector(".qal-enter-hint").textContent).toBe("\u21B5 Riapri");
   });
 
   it("says Open on bookmarks and Run on commands", () => {
@@ -55,9 +51,7 @@ describe("enter hint on rows (A3)", () => {
       "",
       0,
     );
-    expect(bookmark.querySelector(".qal-enter-hint").textContent).toContain(
-      t("enterHint.open"),
-    );
+    expect(bookmark.querySelector(".qal-enter-hint").textContent).toBe("\u21B5 Apri");
     const container = document.createElement("div");
     renderCommandResults(
       container,
@@ -65,9 +59,7 @@ describe("enter hint on rows (A3)", () => {
       "",
       0,
     );
-    expect(container.querySelector(".qal-enter-hint").textContent).toContain(
-      t("enterHint.run"),
-    );
+    expect(container.querySelector(".qal-enter-hint").textContent).toBe("\u21B5 Esegui");
   });
 });
 
@@ -108,7 +100,7 @@ describe("icons (S1)", () => {
     const close = el.querySelector(".qal-close-tab");
     expect(close.tagName).toBe("SPAN");
     expect(close.getAttribute("aria-hidden")).toBe("true");
-    expect(close.title).toBe(t("badges.closeTab"));
+    expect(close.title).toBe("Chiudi scheda");
     expect(close.querySelector("svg")).not.toBeNull();
     expect(el.querySelector("button")).toBeNull();
   });
