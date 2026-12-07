@@ -1,3 +1,11 @@
+/**
+ * Indexes a bookmarks tree by node id.
+ *
+ * @param {object[]} tree - Result of `browser.bookmarks.getTree()`.
+ * @returns {Map<string, string[]>} Folder path of every node, keyed by id.
+ *   The map also carries the source tree as `index.tree`, which
+ *   `matchFolders` walks to find nested folders.
+ */
 function buildFolderIndex(tree) {
   const index = new Map();
   index.tree = tree;
