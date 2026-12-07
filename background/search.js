@@ -1,4 +1,4 @@
-/* global browser, QAL_CONFIG, fuzzyScore, deduplicateResults, isPrivilegedUrl, extractDomain, buildFolderIndex, folderPathOf */
+/* global browser, QAL_CONFIG, fuzzyScore, deduplicateResults, isPrivilegedUrl, extractDomain, buildFolderIndex, folderPathOf, parseFolderQuery, matchFolders, collectFolderGroups */
 
 async function handleSearch(query, senderWindowId) {
   const q = query.trim().toLowerCase();
@@ -125,6 +125,28 @@ async function searchBookmarks(query) {
     }));
 }
 
+async function searchBookmarkFolders(query) {
+  const parsed = typeof query === "string" ? parseFolderQuery(query) : null;
+  const { recursive, segments } = parsed || { recursive: false, segments: [] };
+  if (!segments.length) return { recursive, segments, matched: 0, groups: [], hidden: 0 };
+  let tree;
+  try {
+    tree = await browser.bookmarks.getTree();
+  } catch (err) {
+    console.warn("Quick TAB Launcher: bookmark tree unavailable", err);
+    return { error: "unavailable" };
+  }
+  const index = buildFolderIndex(tree);
+  const folders = matchFolders(index, segments);
+  const result = collectFolderGroups(index, folders, { recursive, limit: QAL_CONFIG.FOLDER_MAX_BOOKMARKS });
+  for (const group of result.groups) {
+    group.bookmarks = group.bookmarks.map((bookmark) => ({
+      ...bookmark, title: bookmark.title || extractDomain(bookmark.url),
+    }));
+  }
+  return { recursive, segments, matched: folders.length, ...result };
+}
+
 async function searchHistory(query) {
   if (query.length < QAL_CONFIG.MIN_QUERY_LENGTH_EXTENDED) return [];
 
@@ -149,6 +171,6 @@ async function searchHistory(query) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     handleSearch, filterTabsByTitleUrl, formatTabResult, extractTabContent,
-    fetchTabsContent, searchTabs, searchBookmarks, searchHistory,
+    fetchTabsContent, searchTabs, searchBookmarks, searchHistory, searchBookmarkFolders,
   };
 }
