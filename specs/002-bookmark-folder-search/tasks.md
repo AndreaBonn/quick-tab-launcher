@@ -23,5 +23,6 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T18 Indizio Alt+Invio nel set folders e nella lista completa | req: R15 | livello: unit | dip: T16 T13 | par: seq | rollback: revert
 - [x] T19 CLAUDE.md, gate finali, diff degli host vuoto | req: I5 I8 | livello: n/a | dip: T12 T17 T18 | par: seq | rollback: revert
 - [x] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) (risposta Q3: B, accettato il click-through su harness Playwright, prova in Firefox reale non eseguita) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
-- [ ] B1 Aggiornare le devDependencies con vulnerabilità note (npm audit) con /aggiorna-dipendenze su questo branch, un gruppo per commit (risposta Q1: A su questo branch)
+- [x] B1 Aggiornare le devDependencies con vulnerabilità note (npm audit) con /aggiorna-dipendenze su questo branch, un gruppo per commit (risposta Q1: A su questo branch)
 - [x] B2 Placeholder del campo più corto in it/en che entri nel popup a 400px e citi / cartelle (risposta Q4: A, testo scelto da Claude)
+- [?] B4 Passare a vitest 5 e @vitest/coverage-v8 5 per chiudere le 2 critiche e 5 moderate rimaste (Q: applico il major? vedi domande B4)

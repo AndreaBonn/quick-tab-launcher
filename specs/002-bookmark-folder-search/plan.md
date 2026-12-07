@@ -84,7 +84,8 @@ Valutazione:
 - `src/render-folders.js` (modulo nuovo) → serve a R6-R8, R13 | più semplice scartata: dentro `src/render-views.js`, a 216 righe di codice su 300 prima di gruppi, nota e tre stati (~80 righe stimate).
 - Route `search-folders` e `open-bookmarks` → servono a R1-R8 e R11-R14 | più semplice scartata: estendere `search` con un flag, perché cambierebbe la forma di una risposta esistente (I6); per l'apertura nessuna route esistente apre più URL.
 - Chiavi `FOLDER_MAX_BOOKMARKS`, `OPEN_ALL_CONFIRM_THRESHOLD` in `QAL_CONFIG_DEFAULTS` → D3, D8 | alternativa (costante locale) scartata perché il vincolo dice "in config".
-- Nessuna cache, nessun hook `PanelHooks` nuovo, nessuna dipendenza npm.
+- Cache dell'indice delle cartelle in `background/search.js` (`loadFolderIndex`, invalidata dagli eventi `bookmarks`, contatore di generazione) → R10, decisione dell'utente Q2 B del 2026-12-07 dopo il benchmark fallito (T4) | più semplice scartata: leggere `getTree` a ogni ricerca, perché il costo su alberi grandi non si è potuto misurare e l'utente ha scelto la cache senza misura.
+- Nessun hook `PanelHooks` nuovo, nessuna dipendenza npm nuova (B1 aggiorna solo versioni di devDependencies esistenti).
 
 ## Operazioni
 
