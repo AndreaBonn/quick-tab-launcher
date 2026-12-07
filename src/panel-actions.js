@@ -16,13 +16,20 @@ function createPanelActions(context) {
 async function panelRequestConfirm(context, item) {
   const { state, hooks, view, logPrefix } = context;
   let affected = 0;
+  let failed = false;
   try {
     const preview = await browser.runtime.sendMessage({ action: "preview-command", commandId: item.id });
+    failed = !preview || Boolean(preview.error);
     affected = preview?.affected ?? 0;
   } catch (err) {
+    failed = true;
     console.warn(`${logPrefix}: preview failed`, err);
   }
   if (!hooks.isActive() || state.flatResults[state.selectedIndex]?.id !== item.id) return;
+  if (failed) {
+    view.showPanelToast(t("done.failed"), 0);
+    return;
+  }
   if (affected === 0) {
     hooks.onNothingToConfirm();
     return;
