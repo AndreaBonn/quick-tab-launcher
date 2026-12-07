@@ -2,7 +2,7 @@
 
 Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test` + `npm run lint` verdi a fine task.
 
-- [ ] T0 Baseline: npm ci, npm test, lint, coverage, righe di codice ESLint dei file a ridosso del limite (Sera: S2 si, autorizzato npm ci) | req: I8 | livello: n/a | par: seq | rollback: nessuno
+- [x] T0 Baseline: npm ci, npm test, lint, coverage, righe di codice ESLint dei file a ridosso del limite (Sera: S2 si, autorizzato npm ci) | req: I8 | livello: n/a | par: seq | rollback: nessuno
 - [ ] T1 Test di caratterizzazione: Alt+Invio fuori dal folder mode = Invio, set di indizi recent/search/commands esatti | req: I4 I7 | livello: integrazione | dip: T0 | par: ok | rollback: revert
 - [ ] T2 src/bookmark-folders.js buildFolderIndex + folderPathOf, registrato nel background | req: R6 R10 | livello: unit | dip: T0 | par: ok | rollback: revert
 - [ ] T3 searchBookmarks aggiunge folderPath da getTree, fallback senza percorso su errore | req: R10 I1 | livello: integrazione | dip: T2 | par: seq | rollback: revert
@@ -23,3 +23,4 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [ ] T18 Indizio Alt+Invio nel set folders e nella lista completa | req: R15 | livello: unit | dip: T16 T13 | par: seq | rollback: revert
 - [ ] T19 CLAUDE.md, gate finali, diff degli host vuoto | req: I5 I8 | livello: n/a | dip: T12 T17 T18 | par: seq | rollback: revert
 - [ ] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
+- [?] B1 Aggiornare le devDependencies con vulnerabilità note segnalate da npm audit (Q: aggiorno con /aggiorna-dipendenze su branch a parte?)
