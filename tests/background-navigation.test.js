@@ -308,3 +308,30 @@ describe("background.js - web search (R9)", () => {
     expect(browserMock.search.query).not.toHaveBeenCalled();
   });
 });
+
+describe("opening bookmark groups", () => {
+  it("opens sequentially, skips privileged URLs and counts failures", async () => {
+    const browserMock = createBrowserMock();
+    loadBackground(browserMock);
+    let release;
+    browserMock.tabs.create.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }))
+      .mockRejectedValueOnce(new Error("refused"));
+    const { openBookmarks } = require("../background/navigation.js");
+    const pending = openBookmarks(["https://a.example", "javascript:x", "place:sort=8", "https://b.example"], 4);
+    expect(browserMock.tabs.create).toHaveBeenCalledTimes(1);
+    release({});
+    expect(await pending).toEqual({ opened: 1, skipped: 3 });
+    expect(browserMock.tabs.create).toHaveBeenNthCalledWith(1, { url: "https://a.example", active: false, windowId: 4 });
+    expect(browserMock.tabs.create).toHaveBeenNthCalledWith(2, { url: "https://b.example", active: false, windowId: 4 });
+  });
+
+  it("limits attempts to 50 and uses the current window when unspecified", async () => {
+    const browserMock = createBrowserMock();
+    loadBackground(browserMock);
+    const { openBookmarks } = require("../background/navigation.js");
+    const urls = Array.from({ length: 52 }, (_, n) => `https://${n}.example`);
+    expect(await openBookmarks(urls)).toEqual({ opened: 50, skipped: 2 });
+    expect(browserMock.tabs.create).toHaveBeenCalledTimes(50);
+    expect(browserMock.tabs.create).toHaveBeenCalledWith({ url: urls[0], active: false });
+  });
+});
