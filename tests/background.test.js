@@ -7,6 +7,17 @@ const manifest = require("../manifest.json");
 // Runs `run`, lets pending promises settle and returns every rejection nobody handled.
 // Vitest's own listener is detached meanwhile, so a leak is captured here instead of
 // being reported (or silently ignored) by the runner.
+// A vi.fn tracks the promises it returns and so handles their rejection itself:
+// a plain function is the only way an unhandled rejection can reach the listener.
+function rejectingSendMessage(error) {
+  const calls = [];
+  const send = (message) => {
+    calls.push(message);
+    return Promise.reject(error);
+  };
+  return { send, calls };
+}
+
 async function captureUnhandledRejections(run) {
   const saved = process.listeners("unhandledRejection");
   const seen = [];
@@ -629,7 +640,8 @@ describe("background.js - welcome page on first install (B1)", () => {
 
   it("still toggles the panel when nobody listens to the shortcut announcement (F21)", async () => {
     const browserMock = createBrowserMock();
-    browserMock.runtime.sendMessage.mockRejectedValue(new Error("Receiving end does not exist"));
+    const announce = rejectingSendMessage(new Error("Receiving end does not exist"));
+    browserMock.runtime.sendMessage = announce.send;
     const { commandListener } = loadBackground(browserMock);
     browserMock.tabs.query.mockResolvedValue([{ id: 1 }]);
 
@@ -638,7 +650,7 @@ describe("background.js - welcome page on first install (B1)", () => {
     );
 
     expect(unhandled).toEqual([]);
-    expect(browserMock.runtime.sendMessage).toHaveBeenCalledWith({ action: "shortcut-used" });
+    expect(announce.calls).toEqual([{ action: "shortcut-used" }]);
     expect(browserMock.tabs.sendMessage).toHaveBeenCalledWith(1, { action: "toggle" });
   });
 
@@ -654,7 +666,8 @@ describe("background.js - welcome page on first install (B1)", () => {
 
   it("announces the shortcut and opens the popup on a privileged tab, even if nobody listens", async () => {
     const browserMock = createBrowserMock();
-    browserMock.runtime.sendMessage.mockRejectedValue(new Error("Receiving end does not exist"));
+    const announce = rejectingSendMessage(new Error("Receiving end does not exist"));
+    browserMock.runtime.sendMessage = announce.send;
     browserMock.tabs.get.mockResolvedValue({ id: 5, url: "about:newtab" });
     const { commandListener, tabActivatedListener } = loadBackground(browserMock);
     await tabActivatedListener({ tabId: 5 });
@@ -665,7 +678,7 @@ describe("background.js - welcome page on first install (B1)", () => {
 
     expect(unhandled).toEqual([]);
     expect(browserMock.browserAction.openPopup).toHaveBeenCalledTimes(1);
-    expect(browserMock.runtime.sendMessage).toHaveBeenCalledWith({ action: "shortcut-used" });
+    expect(announce.calls).toEqual([{ action: "shortcut-used" }]);
     expect(browserMock.tabs.sendMessage).not.toHaveBeenCalled();
   });
 
