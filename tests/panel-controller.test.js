@@ -110,6 +110,14 @@ describe("panel controller", () => {
     expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "preview-command", commandId: item.id });
   });
 
+  it("renders the confirmation message provided by the caller", () => {
+    const panel = setup();
+    showCommand(panel);
+    const { panelAppendConfirm } = require("../src/panel-actions.js");
+    panelAppendConfirm(panel, "Open 11 bookmarks");
+    expect(panel.elements.results.querySelector(".qal-confirm").textContent).toContain("Open 11 bookmarks");
+  });
+
   it("confirms only the second activation and Escape cancels the strip", async () => {
     const panel = setup({ "preview-command": { affected: 3 } });
     const item = showCommand(panel);

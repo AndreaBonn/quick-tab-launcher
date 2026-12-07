@@ -16,7 +16,7 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [ ] T11 src/render-folders.js: header percorso, conteggio, nota limite, registrazione | req: R6 R7 | livello: unit | dip: T9 | par: contratto | rollback: revert
 - [ ] T12 Stati del folder mode e stringhe it/en, tetto i18n al misurato | req: R8 R15 | livello: integrazione | dip: T10 T11 | par: seq | rollback: revert
 - [ ] T13 Indizi: set folders e / nella lista completa | req: R15 | livello: unit | dip: T10 T12 | par: seq | rollback: revert
-- [ ] T14 Striscia di conferma con messaggio passato dal chiamante, comportamento comandi invariato | req: R12 I2 | livello: unit | dip: T1 | par: ok | rollback: revert
+- [x] T14 Striscia di conferma con messaggio passato dal chiamante, comportamento comandi invariato | req: R12 I2 | livello: unit | dip: T1 | par: ok | rollback: revert
 - [ ] T15 Contratto route open-bookmarks: ordine, background, finestra, saltati, tetto | req: R11 R14 | livello: integrazione | dip: T0 | par: contratto | rollback: revert
 - [ ] T16 Alt+Invio apre il gruppo, conferma sopra soglia 10, annullamenti, toast (Sera: S4 si, nel ricorsivo apri tutti apre solo il gruppo-sottocartella mostrato) | req: R11 R12 R14 | livello: integrazione | dip: T10 T13 T14 T15 | par: seq | rollback: revert
 - [ ] T17 Icona apri tutti nell'header del gruppo, click header resta collasso (Sera: S4 si, apre solo il gruppo mostrato) | req: R13 | livello: integrazione | dip: T16 T11 | par: seq | rollback: revert
