@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const {
   escapeHtml,
@@ -6,7 +6,7 @@ const {
   formatUrl,
 } = require("../src/search-utils.js");
 
-const { t } = require("../src/i18n.js");
+const { t, setLocaleFromStorage } = require("../src/i18n.js");
 
 // Expose globals required by render-utils.js
 globalThis.escapeHtml = escapeHtml;
@@ -33,32 +33,30 @@ const {
   renderNoResults,
 } = require("../src/render-states.js");
 
+beforeEach(() => setLocaleFromStorage("it"));
+
 // ---------------------------------------------------------------------------
 // hashCode
 // ---------------------------------------------------------------------------
 
 describe("hashCode", () => {
-  it("returns a non-negative integer", () => {
-    expect(hashCode("example.com")).toBeGreaterThanOrEqual(0);
-    expect(Number.isInteger(hashCode("example.com"))).toBe(true);
-  });
-
-  it("returns the same value for the same input", () => {
-    expect(hashCode("github.com")).toBe(hashCode("github.com"));
-  });
-
-  it("returns different values for different inputs", () => {
-    expect(hashCode("github.com")).not.toBe(hashCode("gitlab.com"));
+  it("is the 31-multiplier string hash: char code for one char, h*31+c after", () => {
+    expect(hashCode("a")).toBe(97);
+    expect(hashCode("ab")).toBe(97 * 31 + 98);
+    expect(hashCode("ab")).toBe(3105);
   });
 
   it("returns 0 for empty string", () => {
     expect(hashCode("")).toBe(0);
   });
 
-  it("handles single character", () => {
-    const result = hashCode("a");
-    expect(result).toBeGreaterThanOrEqual(0);
-    expect(Number.isInteger(result)).toBe(true);
+  it("returns the absolute value when the 32-bit hash overflows negative", () => {
+    // Known Java String.hashCode() == Integer.MIN_VALUE.
+    expect(hashCode("polygenelubricants")).toBe(2147483648);
+  });
+
+  it("returns different values for different inputs", () => {
+    expect(hashCode("github.com")).not.toBe(hashCode("gitlab.com"));
   });
 });
 
@@ -89,21 +87,16 @@ describe("createInitialFavicon", () => {
     expect(el.className).toContain("qal-favicon-initial");
   });
 
-  it("sets a background color from the palette", () => {
-    const el = createInitialFavicon("example.com");
-    expect(el.style.backgroundColor).toBeTruthy();
+  it("picks the palette color at hashCode(hostname) % 8", () => {
+    // hashCode("a.com") = 91050612 -> 4 mod 8; hashCode("b.com") = 91974133 -> 5 mod 8.
+    expect(createInitialFavicon("a.com").style.backgroundColor).toBe("rgb(86, 182, 194)");
+    expect(createInitialFavicon("b.com").style.backgroundColor).toBe("rgb(152, 195, 121)");
   });
 
-  it("assigns deterministic color for the same hostname", () => {
-    const a = createInitialFavicon("example.com");
-    const b = createInitialFavicon("example.com");
-    expect(a.style.backgroundColor).toBe(b.style.backgroundColor);
-  });
-
-  it("assigns different colors for most different hostnames", () => {
-    const hosts = ["a.com", "b.com", "c.com", "d.com", "e.com", "f.com", "g.com", "h.com"];
-    const colors = new Set(hosts.map((h) => createInitialFavicon(h).style.backgroundColor));
-    expect(colors.size).toBeGreaterThan(1);
+  it("keeps the same color for the same hostname across calls", () => {
+    expect(createInitialFavicon("a.com").style.backgroundColor).toBe(
+      createInitialFavicon("a.com").style.backgroundColor,
+    );
   });
 });
 
@@ -159,6 +152,35 @@ describe("createFavicon", () => {
     expect(el.tagName).toBe("SPAN");
     expect(el.textContent).toBe("E");
   });
+
+  it.each([
+    "javascript:x",
+    "data:image/png;base64,AAAA",
+    "file:///etc/passwd",
+  ])("never builds an img from the favIconUrl %s: uses the initial", (favIconUrl) => {
+    const el = createFavicon({ favIconUrl, url: "https://example.com" }, "tabs");
+    expect(el.tagName).toBe("SPAN");
+    expect(el.textContent).toBe("E");
+    expect(el.className).toBe("qal-favicon qal-favicon-initial");
+  });
+
+  it("accepts a plain http favIconUrl as an img", () => {
+    const el = createFavicon(
+      { favIconUrl: "http://example.com/i.ico", url: "https://example.com" },
+      "recent-closed",
+    );
+    expect(el.tagName).toBe("IMG");
+  });
+
+  it("hides the img when the icon fails to load, and not before", () => {
+    const el = createFavicon(
+      { favIconUrl: "https://example.com/broken.png", url: "https://example.com" },
+      "tabs",
+    );
+    expect(el.style.display).toBe("");
+    el.dispatchEvent(new Event("error"));
+    expect(el.style.display).toBe("none");
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -190,7 +212,7 @@ describe("createSectionHeader", () => {
   it("creates header with icon, title and count", () => {
     const header = createSectionHeader("tabs", 3);
     expect(header.querySelector(".qal-section-icon")).toBeTruthy();
-    expect(header.querySelector(".qal-section-title")).toBeTruthy();
+    expect(header.querySelector(".qal-section-title").textContent).toBe("Schede aperte");
     expect(header.querySelector(".qal-section-count").textContent).toBe("3");
   });
 });
@@ -200,10 +222,13 @@ describe("createSectionHeader", () => {
 // ---------------------------------------------------------------------------
 
 describe("renderEmpty", () => {
-  it("renders empty state message into container", () => {
+  it("renders the start-typing message and announces it as a status", () => {
     const container = document.createElement("div");
     renderEmpty(container);
-    expect(container.querySelector(".qal-empty-state")).toBeTruthy();
+    expect(container.querySelector(".qal-empty-state").textContent).toBe(
+      "Inizia a digitare per cercare...",
+    );
+    expect(container.getAttribute("role")).toBe("status");
   });
 
   it("clears previous content", () => {
@@ -211,31 +236,62 @@ describe("renderEmpty", () => {
     container.innerHTML = "<p>old</p>";
     renderEmpty(container);
     expect(container.querySelectorAll("p").length).toBe(0);
+    expect(container.textContent).toBe("Inizia a digitare per cercare...");
   });
 });
 
 describe("renderLoading", () => {
-  it("renders loading indicator", () => {
+  it("renders the loading message as a status", () => {
     const container = document.createElement("div");
     renderLoading(container);
-    expect(container.querySelector(".qal-loading")).toBeTruthy();
+    expect(container.querySelector(".qal-loading").textContent).toBe(
+      "Ricerca in corso...",
+    );
+    expect(container.getAttribute("role")).toBe("status");
   });
 });
 
 describe("renderError", () => {
-  it("renders error state", () => {
+  it("renders the error message as a status", () => {
     const container = document.createElement("div");
     renderError(container);
-    expect(container.querySelector(".qal-empty-state")).toBeTruthy();
+    expect(container.querySelector(".qal-empty-state").textContent).toBe(
+      "Errore durante la ricerca. Riprova.",
+    );
+    expect(container.getAttribute("role")).toBe("status");
   });
 });
 
 describe("renderNoResults", () => {
-  it("renders no-results message with escaped query", () => {
+  it("echoes the query in the message and announces a status", () => {
+    const container = document.createElement("div");
+    renderNoResults(container, "react hooks");
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Nessun risultato per \u00abreact hooks\u00bb",
+    );
+    expect(container.getAttribute("role")).toBe("status");
+  });
+
+  it("renders a markup-looking query as literal text", () => {
     const container = document.createElement("div");
     renderNoResults(container, "<script>");
-    const text = container.querySelector(".qal-empty-state").innerHTML;
-    expect(text).not.toContain("<script>");
+    const message = container.querySelector(".qal-empty-message");
+    expect(message.innerHTML).toBe("Nessun risultato per \u00ab&lt;script&gt;\u00bb");
+    expect(message.textContent).toBe("Nessun risultato per \u00ab<script>\u00bb");
+    expect(container.querySelector("script")).toBeNull();
+  });
+
+  it("offers the full-text button only when full-text search is off (F35)", () => {
+    const off = document.createElement("div");
+    renderNoResults(off, "q", { fulltextEnabled: false, historyDays: 30 });
+    const button = off.querySelector('[data-qal-action="enable-fulltext"]');
+    expect(button.textContent).toBe("cerca anche nel testo");
+
+    const on = document.createElement("div");
+    renderNoResults(on, "q", { fulltextEnabled: true, historyDays: 30 });
+    expect(on.querySelector('[data-qal-action="enable-fulltext"]')).toBeNull();
+    const tips = [...on.querySelectorAll(".qal-tips li")].map((li) => li.textContent);
+    expect(tips).toContain("La cronologia copre gli ultimi 30 giorni: cambia nelle impostazioni");
   });
 });
 
@@ -268,6 +324,35 @@ describe("updateSelection", () => {
     const items = container.querySelectorAll(".qal-result-item");
     expect(items[0].classList.contains("qal-selected")).toBe(true);
     expect(items[1].classList.contains("qal-selected")).toBe(false);
+  });
+
+  describe("scrolling the selected row into view", () => {
+    const original = Element.prototype.scrollIntoView;
+
+    afterEach(() => {
+      if (original) Element.prototype.scrollIntoView = original;
+      else delete Element.prototype.scrollIntoView;
+    });
+
+    it("scrolls only the selected row, with block nearest", () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      updateSelection(container, 2);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(container.querySelectorAll(".qal-result-item")[2]);
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    });
+
+    it("does not scroll when nothing is selected (index -1)", () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      updateSelection(container, -1);
+      expect(scroll).not.toHaveBeenCalled();
+      const flags = [...container.querySelectorAll(".qal-result-item")].map((el) =>
+        el.getAttribute("aria-selected"),
+      );
+      expect(flags).toEqual(["false", "false", "false"]);
+    });
   });
 });
 
@@ -317,6 +402,23 @@ describe("createResultItem - badges in words", () => {
     );
   });
 
+  it("shows no window badge when the tab carries no isCurrentWindow field", () => {
+    const el = createResultItem({ id: 1, title: "A", url: "https://a.com" }, "tabs", "", 0);
+    expect(el.querySelector(".qal-window-badge")).toBeNull();
+    expect(el.querySelector(".qal-result-text")).not.toBeNull();
+  });
+
+  it("gives a content match only its own badge, even from another window", () => {
+    const el = createResultItem(
+      { id: 1, title: "A", url: "https://a.com", isContentMatch: true, isCurrentWindow: false },
+      "tabs",
+      "",
+      0,
+    );
+    expect(el.querySelector(".qal-content-badge").textContent).toBe("Nel testo");
+    expect(el.querySelector(".qal-window-badge")).toBeNull();
+  });
+
   it("shows no badge for a tab in the current window", () => {
     const el = createResultItem(
       { id: 1, title: "A", url: "https://a.com", isCurrentWindow: true },
@@ -360,5 +462,39 @@ describe("createResultText folder line", () => {
       "",
     );
     expect(el.querySelector(".qal-result-folder")).toBeNull();
+  });
+});
+
+describe("createResultText with hostile titles and URLs (F28)", () => {
+  const HOSTILE_TITLE = "<img src=x onerror=alert(1)>";
+
+  it.each(["", "img", "alert"])(
+    "renders a hostile title as literal text with query %j",
+    (query) => {
+      const el = createResultText({ title: HOSTILE_TITLE, url: "https://a.com" }, query);
+      expect(el.querySelector("img")).toBeNull();
+      expect(el.querySelector(".qal-result-title").textContent).toBe(HOSTILE_TITLE);
+    },
+  );
+
+  it("keeps HTML entities in a URL path literal instead of decoding them", () => {
+    const el = createResultText(
+      { title: "T", url: "https://a.com/a&lt;b&gt;c<i>" },
+      "",
+    );
+    const path = el.querySelector(".qal-url-path");
+    expect(path.querySelector("b, i")).toBeNull();
+    expect(path.textContent).toContain("/a&lt;b&gt;c");
+    expect(path.textContent).not.toContain("a<b>c");
+  });
+
+  it("renders hostile URL characters as text when the query highlights them", () => {
+    const el = createResultText(
+      { title: "T", url: 'https://a.com/"><img src=x onerror=1>' },
+      "img",
+    );
+    expect(el.querySelector(".qal-result-url img")).toBeNull();
+    expect(el.querySelector(".qal-result-url").textContent).not.toContain("<img");
+    expect(el.querySelector(".qal-result-url mark").textContent).toBe("img");
   });
 });

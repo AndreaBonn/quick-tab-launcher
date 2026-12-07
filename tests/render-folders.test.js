@@ -59,6 +59,13 @@ describe("renderFolderView", () => {
     ).toContain("Design › Color");
   });
 
+  it("counts the section by total bookmarks (3), not by folder groups (2)", () => {
+    renderFolderView(container, makeReply(), "/design", 0);
+    const section = container.querySelector('.qal-section[data-section="bookmarks"]');
+    expect(section.querySelector(".qal-section-count").textContent).toBe("3");
+    expect(section.querySelectorAll(".qal-folder-group")).toHaveLength(2);
+  });
+
   it("shows the count of shown bookmarks in the header", () => {
     renderFolderView(container, makeReply(), "/design", 0);
     const counts = [...container.querySelectorAll(".qal-folder-count")].map(
@@ -83,10 +90,17 @@ describe("renderFolderView", () => {
   it("shows a non-selectable note with N when bookmarks are hidden", () => {
     renderFolderView(container, makeReply({ hidden: 40 }), "/design", 0);
     const note = container.querySelector(".qal-folder-more");
-    expect(note.textContent).toContain("40");
+    expect(note.textContent).toBe("40 bookmarks not shown, narrow the search");
     expect(note.getAttribute("role")).not.toBe("option");
     expect(note.hasAttribute("data-index")).toBe(false);
     expect(container.querySelectorAll('[role="option"]')).toHaveLength(3);
+  });
+
+  it("uses the singular note for exactly one hidden bookmark", () => {
+    renderFolderView(container, makeReply({ hidden: 1 }), "/design", 0);
+    expect(container.querySelector(".qal-folder-more").textContent).toBe(
+      "1 bookmark not shown, narrow the search",
+    );
   });
 
   it("shows no note when nothing is hidden", () => {
@@ -105,11 +119,16 @@ describe("renderFolderView", () => {
     );
   });
 
-  it("falls back safely on null or empty groups", () => {
-    expect(() => renderFolderView(container, null, "/x", 0)).not.toThrow();
+  it("falls back to the guide on a null reply and to the no-bookmarks note on empty groups", () => {
+    renderFolderView(container, null, "/x", 0);
     expect(container.querySelectorAll(".qal-folder-group")).toHaveLength(0);
+    expect(container.querySelectorAll(".qal-empty-message")).toHaveLength(2);
+    expect(container.querySelector(".qal-empty-message").textContent).toBe(
+      "Type part of a folder name after /. Add more / to narrow down, for example /design/color.",
+    );
     renderFolderView(container, makeReply({ groups: [] }), "/x", 0);
     expect(container.querySelectorAll(".qal-folder-group")).toHaveLength(0);
+    expect(container.textContent).toBe("Folders found, but they have no bookmarks to show.");
   });
 
   describe("states", () => {
@@ -119,6 +138,10 @@ describe("renderFolderView", () => {
       expect(text).toContain("/design/color");
       expect(text).toContain("//");
       expect(container.getAttribute("role")).toBe("status");
+      expect(container.textContent).toBe(
+        "Type part of a folder name after /. Add more / to narrow down, for example /design/color." +
+          "Start with // to include bookmarks in subfolders too.",
+      );
     });
 
     it("names the last segment when no folder matches", () => {
