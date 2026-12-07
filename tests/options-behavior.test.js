@@ -7,6 +7,18 @@ const OPTIONS_HTML = fs.readFileSync(
   "utf8",
 );
 
+const { CONFIG_NUMERIC_MIN, CONFIG_NUMERIC_MAX } = require("../src/config-storage.js");
+
+const FIELD_KEYS = {
+  "qal-max-tab-results": "MAX_TAB_RESULTS",
+  "qal-max-bookmark-results": "MAX_BOOKMARK_RESULTS",
+  "qal-max-history-results": "MAX_HISTORY_RESULTS",
+  "qal-debounce-ms": "DEBOUNCE_MS",
+  "qal-history-days": "HISTORY_DAYS",
+  "qal-min-query-length": "MIN_QUERY_LENGTH_EXTENDED",
+  "qal-loading-threshold-ms": "LOADING_THRESHOLD_MS",
+};
+
 const CONFIG_KEY = "qal_user_config";
 const AUTOSAVE_MS = 400;
 
@@ -376,6 +388,24 @@ describe("field bounds (F23)", () => {
 
     await vi.advanceTimersByTimeAsync(1);
     expect(browserMock.storage.local.set).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("form limits come from config-storage", () => {
+  it("every numeric input's min/max attribute equals CONFIG_NUMERIC_MIN/MAX", async () => {
+    await openOptions();
+    const inputs = [...document.querySelectorAll('input[type="number"]')];
+    expect(inputs.length).toBeGreaterThan(0);
+    const diverging = [];
+    for (const input of inputs) {
+      const key = FIELD_KEYS[input.id];
+      expect(key, `no config key mapped for #${input.id}`).toBeDefined();
+      const min = CONFIG_NUMERIC_MIN[key] ?? 0;
+      const max = CONFIG_NUMERIC_MAX[key];
+      if (Number(input.getAttribute("min")) !== min) diverging.push(`${key} min`);
+      if (Number(input.getAttribute("max")) !== max) diverging.push(`${key} max`);
+    }
+    expect(diverging).toEqual([]);
   });
 });
 
