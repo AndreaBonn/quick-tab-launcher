@@ -1,4 +1,4 @@
-/* global browser, t, tCount, buildConfirmStrip, isAltShortcut */
+/* global browser, QAL_CONFIG, t, tCount, buildConfirmStrip, isAltShortcut */
 
 const PANEL_CLOSABLE_TYPES = ["tab", "recent-active"];
 
@@ -8,6 +8,7 @@ function createPanelActions(context) {
     closeTab: panelCloseTab, closeDomainTabsFromPanel: panelCloseDomainTabs,
     requestUndo: panelRequestUndo, undoLastClose: panelUndoLastClose,
     handleResultClick: panelHandleResultClick, handleKeydown: panelHandleKeydown,
+    openFolderGroup: panelOpenFolderGroup,
   };
   return Object.fromEntries(Object.entries(methods).map(([name, method]) => [name, method.bind(null, context)]));
 }
@@ -145,6 +146,46 @@ function panelHandleCloseClick({ controller }, e) {
   return true;
 }
 
+// Opens the group of the selected folder row in background tabs. Above the
+// threshold the first call only asks; the second call, on the same group, opens.
+function panelOpenFolderGroup(context) {
+  const { state, view } = context;
+  const selected = state.flatResults[state.selectedIndex];
+  if (selected?.folderId === undefined) return;
+  const urls = state.flatResults.filter((item) => item.folderId === selected.folderId).map((item) => item.url);
+  const confirmId = `open-folder:${selected.folderId}`;
+  if (urls.length > QAL_CONFIG.OPEN_ALL_CONFIRM_THRESHOLD && state.pendingConfirmId !== confirmId) {
+    view.clearPendingConfirm();
+    state.pendingConfirmId = confirmId;
+    panelAppendConfirm(context, tCount("folders.openAllConfirm", urls.length));
+    return;
+  }
+  view.clearPendingConfirm();
+  panelSendOpenBookmarks(context, urls);
+}
+
+async function panelSendOpenBookmarks({ state, view, hooks, logPrefix }, urls) {
+  if (state.isOpeningFolder) return;
+  state.isOpeningFolder = true;
+  let message;
+  try {
+    const reply = await browser.runtime.sendMessage({ action: "open-bookmarks", urls });
+    message = panelOpenedMessage(reply?.opened ?? 0, reply?.skipped ?? 0);
+  } catch (err) {
+    console.warn(`${logPrefix}: opening bookmarks failed`, err);
+    message = t("done.failed");
+  } finally {
+    state.isOpeningFolder = false;
+  }
+  if (hooks.isActive()) view.showPanelToast(message, 0);
+}
+
+function panelOpenedMessage(opened, skipped) {
+  return skipped > 0
+    ? tCount("folders.openedSkipped", opened, { skipped: String(skipped) })
+    : tCount("folders.opened", opened);
+}
+
 function panelHandleShortcut({ state, elements, view, controller }, e) {
   if (isAltShortcut(e, "c")) controller.toggleFulltextSearch();
   else if (isAltShortcut(e, "g")) controller.toggleGroupedView();
@@ -157,12 +198,18 @@ function panelHandleShortcut({ state, elements, view, controller }, e) {
   return true;
 }
 
+function panelHandleEnter({ state, controller }, e) {
+  const item = state.flatResults[state.selectedIndex];
+  if (e.altKey && !e.ctrlKey && !e.metaKey && item?.folderId !== undefined) controller.openFolderGroup();
+  else if (item) controller.navigateTo(item, e.ctrlKey || e.metaKey);
+}
+
 function panelHandleKeydown(context, e) {
   if (panelHandleShortcut(context, e)) {
     e.preventDefault();
     return;
   }
-  const { state, view, hooks, controller } = context;
+  const { view, hooks } = context;
   switch (e.key) {
     case "ArrowDown":
     case "Tab":
@@ -174,7 +221,7 @@ function panelHandleKeydown(context, e) {
       break;
     case "Enter":
       e.preventDefault();
-      if (state.selectedIndex >= 0) controller.navigateTo(state.flatResults[state.selectedIndex], e.ctrlKey || e.metaKey);
+      panelHandleEnter(context, e);
       break;
     case "Escape":
       e.preventDefault();

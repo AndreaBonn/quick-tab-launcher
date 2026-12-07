@@ -147,6 +147,12 @@ const I18N_MESSAGES = {
       "Ho trovato cartelle, ma senza segnalibri da mostrare.",
     "folders.more": "{{count}} segnalibri non mostrati, restringi la ricerca",
     "folders.more.one": "1 segnalibro non mostrato, restringi la ricerca",
+    "folders.openAllConfirm":
+      "Aprirà {{count}} segnalibri. Premi Alt+Invio di nuovo per confermare, Esc per annullare.",
+    "folders.opened": "Aperti {{count}} segnalibri",
+    "folders.opened.one": "Aperto 1 segnalibro",
+    "folders.openedSkipped": "Aperti {{count}} segnalibri, {{skipped}} non aperti",
+    "folders.openedSkipped.one": "Aperto 1 segnalibro, {{skipped}} non aperti",
     "noResults.tipShorter":
       "Prova con meno parole o con una parte del nome del sito.",
     "noResults.tipFulltext":
@@ -351,6 +357,12 @@ const I18N_MESSAGES = {
       "Folders found, but they have no bookmarks to show.",
     "folders.more": "{{count}} bookmarks not shown, narrow the search",
     "folders.more.one": "1 bookmark not shown, narrow the search",
+    "folders.openAllConfirm":
+      "This opens {{count}} bookmarks. Press Alt+Enter again to confirm, Esc to cancel.",
+    "folders.opened": "Opened {{count}} bookmarks",
+    "folders.opened.one": "Opened 1 bookmark",
+    "folders.openedSkipped": "Opened {{count}} bookmarks, {{skipped}} not opened",
+    "folders.openedSkipped.one": "Opened 1 bookmark, {{skipped}} not opened",
     "noResults.tipShorter": "Try fewer words, or part of the site's name.",
     "noResults.tipFulltext": "The word may be in the text of an open page:",
     "noResults.enableFulltext": "search page text too",
