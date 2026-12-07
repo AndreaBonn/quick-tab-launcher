@@ -250,6 +250,7 @@ describe("popup - same tools as the overlay (N3)", () => {
   it("asks to confirm before closing other tabs", async () => {
     const { browserMock, input } = await openPopup({
       "preview-command": { affected: 2 },
+      "execute-command": { success: true, closed: 2 },
     });
     await type(input, ">altre");
     press(input, "Enter");
@@ -259,11 +260,68 @@ describe("popup - same tools as the overlay (N3)", () => {
     );
     expect(window.close).not.toHaveBeenCalled();
     press(input, "Enter");
+    await settle();
     expect(sentOf(browserMock, "execute-command")).toEqual([{
       action: "execute-command",
       commandId: "close-other-tabs",
     }]);
     expect(window.close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["rejects", () => { throw new Error("boom"); }],
+    ["answers {error}", { error: "Unknown command" }],
+    ["answers {success:false}", { success: false, error: "x" }],
+  ])("a command that %s keeps the popup open and toasts the failure", async (_label, reply) => {
+    const { input } = await openPopup({
+      "preview-command": { affected: 2 },
+      "execute-command": reply,
+    });
+    await type(input, ">altre");
+    press(input, "Enter");
+    await settle();
+    press(input, "Enter");
+    await settle();
+    expect(document.querySelector(".qal-toast-slot").textContent).toContain(
+      "L'azione non è riuscita",
+    );
+    expect(window.close).not.toHaveBeenCalled();
+  });
+
+  it("runs a command once when Enter is pressed again while it is still running", async () => {
+    let finish;
+    const { browserMock, input } = await openPopup({
+      "execute-command": () => new Promise((resolve) => { finish = resolve; }),
+    });
+    await type(input, ">duplica");
+    press(input, "Enter");
+    await settle();
+    press(input, "Enter");
+    await settle();
+
+    expect(sentOf(browserMock, "execute-command")).toHaveLength(1);
+
+    finish({ success: false });
+    await settle();
+    press(input, "Enter");
+    await settle();
+    expect(sentOf(browserMock, "execute-command")).toHaveLength(2);
+  });
+
+  it("closes the popup only when the command succeeds", async () => {
+    const { input } = await openPopup({
+      "preview-command": { affected: 2 },
+      "execute-command": { success: true, closed: 2 },
+    });
+    await type(input, ">altre");
+    press(input, "Enter");
+    await settle();
+    press(input, "Enter");
+    await settle();
+    expect(window.close).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".qal-toast-slot").textContent).not.toContain(
+      "L'azione non è riuscita",
+    );
   });
 
   it("has no branding row and renders keys in the footer", async () => {

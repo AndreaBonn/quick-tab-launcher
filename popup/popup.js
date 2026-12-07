@@ -51,8 +51,24 @@ function setupPanelController() {
   });
 }
 
-function runCommand(commandId) {
-  browser.runtime.sendMessage({ action: "execute-command", commandId });
+// The popup stays open while a command runs: a second Enter must not run it twice.
+let isRunningCommand = false;
+
+async function runCommand(commandId) {
+  if (isRunningCommand) return;
+  isRunningCommand = true;
+  let result = null;
+  try {
+    result = await browser.runtime.sendMessage({ action: "execute-command", commandId });
+  } catch (err) {
+    console.warn("Quick TAB Launcher popup: command failed", err);
+  } finally {
+    isRunningCommand = false;
+  }
+  if (!result?.success) {
+    panelView.showPanelToast(t("done.failed"));
+    return;
+  }
   window.close();
 }
 
