@@ -196,6 +196,25 @@ describe("panel controller", () => {
   });
 
   it.each([
+    [{ type: "bookmark", url: "about:preferences" }],
+    [{ type: "history", url: "file:///home/user/doc.pdf" }],
+  ])("does not navigate to a privileged %j and says why", (item) => {
+    const panel = setup();
+    panel.controller.navigateTo(item, false);
+    const sent = browser.runtime.sendMessage.mock.calls.map(([m]) => m.action);
+    expect(sent).not.toContain("navigate");
+    expect(panel.elements.toastSlot.textContent).toContain(t("navigate.privileged"));
+    expect(panel.hooks.afterNavigate).not.toHaveBeenCalled();
+  });
+
+  it("still activates an open tab whose URL is privileged", () => {
+    const panel = setup();
+    panel.controller.navigateTo({ type: "tab", id: 5, url: "about:addons" }, false);
+    expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "navigate", type: "tab", tabId: 5 });
+    expect(panel.hooks.afterNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
     [{ type: "tab", id: 3 }, false, { action: "navigate", type: "tab", tabId: 3 }],
     [{ type: "recent-active", id: 3 }, false, { action: "navigate", type: "tab", tabId: 3 }],
     [{ type: "recent-closed", sessionId: "s" }, false, { action: "restore-session", sessionId: "s" }],

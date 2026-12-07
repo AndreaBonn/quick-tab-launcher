@@ -1,6 +1,7 @@
-/* global browser, QAL_CONFIG, t, tCount, buildConfirmStrip, isAltShortcut */
+/* global browser, QAL_CONFIG, t, tCount, buildConfirmStrip, isAltShortcut, isPrivilegedUrl */
 
 const PANEL_CLOSABLE_TYPES = ["tab", "recent-active"];
+const PANEL_URL_TYPES = ["bookmark", "history"];
 
 function createPanelActions(context) {
   const methods = {
@@ -46,10 +47,14 @@ function panelAppendConfirm({ state, elements }, message) {
 }
 
 function panelNavigateTo(context, item, forceNewTab) {
-  const { state, hooks, controller } = context;
+  const { state, hooks, controller, view } = context;
   if (item.type === "command") {
     if (item.confirm && state.pendingConfirmId !== item.id) controller.requestConfirm(item);
     else hooks.runCommand(item.id);
+    return;
+  }
+  if (PANEL_URL_TYPES.includes(item.type) && item.url && isPrivilegedUrl(item.url)) {
+    view.showPanelToast(t("navigate.privileged"), 0);
     return;
   }
   browser.runtime.sendMessage(panelNavigationMessage(item, forceNewTab));
