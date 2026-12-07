@@ -1,4 +1,4 @@
-/* global browser, QAL_CONFIG, fuzzyScore, deduplicateResults, isPrivilegedUrl, extractDomain */
+/* global browser, QAL_CONFIG, fuzzyScore, deduplicateResults, isPrivilegedUrl, extractDomain, buildFolderIndex, folderPathOf */
 
 async function handleSearch(query, senderWindowId) {
   const q = query.trim().toLowerCase();
@@ -107,6 +107,13 @@ async function searchBookmarks(query) {
   if (query.length < QAL_CONFIG.MIN_QUERY_LENGTH_EXTENDED) return [];
 
   const results = await browser.bookmarks.search(query);
+  let tree;
+  try {
+    tree = await browser.bookmarks.getTree();
+  } catch (err) {
+    console.warn("Quick TAB Launcher: bookmark tree unavailable", err);
+  }
+  const folderIndex = tree ? buildFolderIndex(tree) : null;
   return results
     .filter((bm) => bm.url)
     .slice(0, QAL_CONFIG.MAX_BOOKMARK_RESULTS)
@@ -114,6 +121,7 @@ async function searchBookmarks(query) {
       id: bm.id,
       title: bm.title || extractDomain(bm.url),
       url: bm.url,
+      ...(folderIndex ? { folderPath: folderPathOf(folderIndex, bm.id) } : {}),
     }));
 }
 
