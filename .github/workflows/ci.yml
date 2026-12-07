@@ -42,7 +42,7 @@ jobs:
           let m;
           while ((m = re.exec(xml)) !== null) {
             const tag = m[0];
-            const attr = (name) => parseInt((tag.match(new RegExp(name + '=\"(\\d+)\"')) || [])[1] || '0');
+            const attr = (name) => parseInt((tag.match(new RegExp(name + '=\"([0-9]+)\"')) || [])[1] || '0');
             tests += attr('tests');
             failures += attr('failures');
             errors += attr('errors');
