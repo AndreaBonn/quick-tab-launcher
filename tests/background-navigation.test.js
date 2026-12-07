@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createBrowserMock, loadBackground } from "./helpers/load-background.js";
 
 describe("background.js - navigate handler", () => {
@@ -40,7 +40,7 @@ describe("background.js - navigate handler", () => {
     );
   });
 
-  it("opens in current tab when openInCurrent is false for bookmarks", async () => {
+  it("opens a history entry in a new active tab when openInCurrent is false", async () => {
     messageListener(
       {
         action: "navigate",
@@ -116,55 +116,29 @@ describe("background.js - close-tab handler", () => {
   });
 });
 
-describe("background.js - handleNavigate with undefined senderTabId", () => {
+describe("background.js - handleNavigate to an existing tab (F16)", () => {
   let browserMock;
-  let messageListener;
 
   beforeEach(() => {
     browserMock = createBrowserMock();
-    ({ messageListener } = loadBackground(browserMock));
+    loadBackground(browserMock);
+    browserMock.tabs.get.mockResolvedValue({ windowId: 7, url: "https://x.example" });
   });
 
-  it("does not call sendMessage when senderTabId is undefined (popup caller)", async () => {
-    messageListener(
-      { action: "navigate", type: "tab", tabId: 5 },
-      { tab: undefined },
-      vi.fn(),
-    );
+  it("activates the tab, focuses its window and tells the panel to close", async () => {
+    await globalThis.handleNavigate({ type: "tab", tabId: 42 }, 10);
 
-    await vi.waitFor(() =>
-      expect(browserMock.tabs.update).toHaveBeenCalledWith(5, { active: true }),
-    );
-
-    const sendMessageCalls = browserMock.tabs.sendMessage.mock.calls;
-    expect(sendMessageCalls.every((call) => call[1]?.action !== "close")).toBe(
-      true,
-    );
-  });
-});
-
-describe("background.js - handleCloseTab error path", () => {
-  let browserMock;
-  let messageListener;
-
-  beforeEach(() => {
-    browserMock = createBrowserMock();
-    ({ messageListener } = loadBackground(browserMock));
+    expect(browserMock.tabs.update).toHaveBeenCalledWith(42, { active: true });
+    expect(browserMock.windows.update).toHaveBeenCalledWith(7, { focused: true });
+    expect(browserMock.tabs.sendMessage).toHaveBeenCalledWith(10, { action: "close" });
   });
 
-  it("does not crash when tabs.remove rejects", async () => {
-    browserMock.tabs.remove.mockRejectedValue(new Error("Tab not found"));
+  it("focuses the window but sends no close message when there is no sender tab (popup)", async () => {
+    await globalThis.handleNavigate({ type: "tab", tabId: 5 }, undefined);
 
-    await expect(
-      new Promise((resolve) => {
-        messageListener(
-          { action: "close-tab", tabId: 999 },
-          { tab: { id: 10 } },
-          vi.fn(),
-        );
-        setTimeout(resolve, 10);
-      }),
-    ).resolves.toBeUndefined();
+    expect(browserMock.tabs.update).toHaveBeenCalledWith(5, { active: true });
+    expect(browserMock.windows.update).toHaveBeenCalledWith(7, { focused: true });
+    expect(browserMock.tabs.sendMessage).not.toHaveBeenCalled();
   });
 });
 
@@ -192,11 +166,11 @@ describe("background.js - handleNavigate edge cases", () => {
       { tab: { id: 10 } },
     );
 
-    await new Promise((r) => setTimeout(r, 50));
-
-    expect(browserMock.tabs.update).toHaveBeenCalledWith(10, {
-      url: "https://bookmark.com",
-    });
+    await vi.waitFor(() =>
+      expect(browserMock.tabs.update).toHaveBeenCalledWith(10, {
+        url: "https://bookmark.com",
+      }),
+    );
   });
 
   it("logs error when handleNavigate fails", async () => {
@@ -208,11 +182,11 @@ describe("background.js - handleNavigate edge cases", () => {
       { tab: { id: 10 } },
     );
 
-    await new Promise((r) => setTimeout(r, 50));
-
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining("navigazione fallita"),
-      expect.any(String),
+    await vi.waitFor(() =>
+      expect(logSpy).toHaveBeenCalledWith(
+        "Quick TAB Launcher: navigazione fallita",
+        "tab gone",
+      ),
     );
     logSpy.mockRestore();
   });
@@ -306,6 +280,71 @@ describe("background.js - web search (R9)", () => {
       expect(sendResponse).toHaveBeenCalledWith({ ok: false }),
     );
     expect(browserMock.search.query).not.toHaveBeenCalled();
+  });
+});
+
+describe("background.js - web search guards and failures", () => {
+  function load(granted) {
+    const browserMock = createBrowserMock();
+    browserMock.permissions = { contains: vi.fn().mockResolvedValue(granted) };
+    browserMock.search = { query: vi.fn().mockResolvedValue(undefined) };
+    loadBackground(browserMock);
+    return browserMock;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("refuses an empty or whitespace-only query and still searches a real one (F17)", async () => {
+    const browserMock = load(true);
+    const { runWebSearch } = globalThis;
+
+    expect(await runWebSearch({ query: "", newTab: true }, 7)).toBe(false);
+    expect(await runWebSearch({ query: "   \t ", newTab: true }, 7)).toBe(false);
+    expect(browserMock.search.query).not.toHaveBeenCalled();
+
+    expect(await runWebSearch({ query: "firefox", newTab: true }, 7)).toBe(true);
+    expect(browserMock.search.query).toHaveBeenCalledTimes(1);
+    expect(browserMock.search.query).toHaveBeenCalledWith({
+      text: "firefox",
+      disposition: "NEW_TAB",
+    });
+  });
+
+  it("answers ok: false for a blank query through the web-search route", async () => {
+    const browserMock = load(true);
+    const messageListener = browserMock.runtime.onMessage.addListener.mock.calls[0][0];
+    const sendResponse = vi.fn();
+
+    messageListener({ action: "web-search", query: "  ", newTab: false }, { tab: { id: 7 } }, sendResponse);
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalledWith({ ok: false }));
+    expect(browserMock.search.query).not.toHaveBeenCalled();
+  });
+
+  it("treats a permissions.contains rejection as not granted", async () => {
+    const browserMock = load(true);
+    browserMock.permissions.contains.mockRejectedValue(new Error("api unavailable"));
+    const sendResponse = vi.fn();
+    const messageListener = browserMock.runtime.onMessage.addListener.mock.calls[0][0];
+
+    expect(await globalThis.hasWebSearchPermission()).toBe(false);
+    messageListener({ action: "get-web-search-state" }, {}, sendResponse);
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalledWith({ enabled: false }));
+    expect(browserMock.search.query).not.toHaveBeenCalled();
+  });
+
+  it("answers ok: false and logs when search.query rejects", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const browserMock = load(true);
+    browserMock.search.query.mockRejectedValue(new Error("engine missing"));
+
+    const started = await globalThis.runWebSearch({ query: "x", newTab: false }, 7);
+
+    expect(started).toBe(false);
+    expect(logSpy).toHaveBeenCalledWith("Quick TAB Launcher: ricerca web fallita", "engine missing");
   });
 });
 

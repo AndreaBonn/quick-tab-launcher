@@ -96,6 +96,8 @@ export function loadBackground(browserMock) {
   globalThis.normalizeUrl = normalizeUrl;
 
   Object.assign(globalThis, require("../../src/search-utils.js"));
+  // manifest.json loads fuzzy.js in the background page right after search-utils.js
+  Object.assign(globalThis, require("../../src/fuzzy.js"));
 
   delete require.cache[require.resolve("../../background/search.js")];
   Object.assign(globalThis, require("../../background/search.js"));
