@@ -377,6 +377,18 @@ describe("reindexItems", () => {
   });
 });
 
+describe("createResultItem - untitled folder subtitle", () => {
+  it("shows the placeholder for a folder with an empty title, keeping real ones", () => {
+    const el = createResultItem(
+      { id: 1, title: "A", url: "https://a.com", folderPath: ["Imported", ""] },
+      "bookmarks",
+      "",
+      0,
+    );
+    expect(el.querySelector(".qal-result-folder").textContent).toBe("Imported \u203A (senza nome)");
+  });
+});
+
 describe("createResultItem - badges in words", () => {
   it("labels a tab from another window with readable text", () => {
     const el = createResultItem(

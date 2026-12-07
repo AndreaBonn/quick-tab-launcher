@@ -108,6 +108,18 @@ describe("renderFolderView", () => {
     expect(container.querySelector(".qal-folder-more")).toBeNull();
   });
 
+  it("labels a folder with an empty or missing title with the placeholder", () => {
+    const reply = makeReply({
+      groups: [
+        { folderId: "e1", path: ["Imported", ""], bookmarks: [bm("a")] },
+        { folderId: "e2", path: [undefined], bookmarks: [bm("b")] },
+      ],
+    });
+    renderFolderView(container, reply, "//", 0);
+    const labels = [...container.querySelectorAll(".qal-folder-label")].map((el) => el.textContent);
+    expect(labels).toEqual(["Imported \u203A (untitled)", "(untitled)"]);
+  });
+
   it("does not inject folder names as markup", () => {
     const reply = makeReply({
       groups: [{ folderId: "x", path: ["<b>Bad</b>"], bookmarks: [bm("a")] }],
