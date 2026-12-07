@@ -61,6 +61,7 @@
         "src/render-utils.js",
         "src/render-states.js",
         "src/render-views.js",
+        "src/render-folders.js",
         "src/panel-extras.js",
         "src/onboarding.js",
         "src/bookmark-folders.js",
