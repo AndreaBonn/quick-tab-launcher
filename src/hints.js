@@ -14,6 +14,7 @@ const HINTS = {
   actions: { keys: [">"], label: "hints.actions" },
   group: { keys: ["Alt", "G"], label: "hints.group" },
   fulltext: { keys: ["Alt", "C"], label: "hints.fulltext" },
+  folders: { keys: ["/"], label: "hints.folders" },
   back: { keys: ["⌫"], label: "hints.back" },
   "close-tab": { keys: ["Alt", "W"], label: "hints.closeTab" },
   undo: { keys: ["Alt", "Z"], label: "hints.undo" },
@@ -26,6 +27,7 @@ const HINT_SETS = {
   recent: ["enter-go", "navigate", "actions", "help"],
   search: ["enter-open", "new-tab", "group", "help"],
   commands: ["enter-run", "navigate", "back"],
+  folders: ["enter-open", "new-tab", "navigate", "help"],
   all: [
     "navigate",
     "enter-open",
@@ -33,6 +35,7 @@ const HINT_SETS = {
     "actions",
     "group",
     "fulltext",
+    "folders",
     "close-tab",
     "undo",
     "esc",
@@ -69,7 +72,7 @@ function formatKey(key, isMac) {
 /**
  * Returns the hints to show for a mode.
  *
- * @param {string} mode - "recent" | "search" | "commands".
+ * @param {string} mode - "recent" | "search" | "commands" | "folders".
  * @param {boolean} expanded - True to list every shortcut.
  * @returns {Array<{id: string, keys: string[], label: string, action?: string}>}
  */
