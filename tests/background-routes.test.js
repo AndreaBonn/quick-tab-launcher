@@ -160,10 +160,13 @@ describe("open-bookmarks route", () => {
     const { messageListener } = loadBackground(browserMock);
     const operation = vi.fn().mockResolvedValue({ opened: 1, skipped: 0 });
     vi.stubGlobal("openBookmarks", operation);
-    const reply = vi.fn();
-    expect(messageListener({ action: "open-bookmarks", urls: ["https://example.com"] }, SENDER, reply)).toBe(true);
-    await vi.waitFor(() => expect(reply).toHaveBeenCalledWith({ opened: 1, skipped: 0 }));
-    expect(operation).toHaveBeenCalledWith(["https://example.com"], 4);
-    vi.unstubAllGlobals();
+    try {
+      const reply = vi.fn();
+      expect(messageListener({ action: "open-bookmarks", urls: ["https://example.com"] }, SENDER, reply)).toBe(true);
+      await vi.waitFor(() => expect(reply).toHaveBeenCalledWith({ opened: 1, skipped: 0 }));
+      expect(operation).toHaveBeenCalledWith(["https://example.com"], 4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
