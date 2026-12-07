@@ -37,6 +37,16 @@ browser.storage.onChanged.addListener((changes, area) => {
 initConfig();
 watchBookmarkChanges();
 
+// The popup sends without a tab: its window is the one holding the active tab.
+async function resolveWindowId(sender) {
+  if (sender.tab) return sender.tab.windowId;
+  const [activeTab] = await browser.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
+  return activeTab?.windowId;
+}
+
 async function resolveCurrentTabId(sender) {
   if (sender.tab?.id) return sender.tab.id;
   const [activeTab] = await browser.tabs.query({
@@ -167,10 +177,12 @@ function answerOrFail(action, operation, sendResponse) {
 }
 
 const MESSAGE_ROUTES = {
-  search: (message, sender, sendResponse) => {
-    const senderWindowId = sender.tab?.windowId;
-    return answerOrFail("search", handleSearch(message.query, senderWindowId), sendResponse);
-  },
+  search: (message, sender, sendResponse) =>
+    answerOrFail(
+      "search",
+      resolveWindowId(sender).then((windowId) => handleSearch(message.query, windowId)),
+      sendResponse,
+    ),
   "search-folders": (message, _sender, sendResponse) =>
     answerOrFail("search-folders", searchBookmarkFolders(message.query), sendResponse),
   "open-bookmarks": (message, sender, sendResponse) =>
