@@ -161,6 +161,9 @@ describe("shortcut (O1)", () => {
     $("#qal-shortcut-reset").click();
     await new Promise((r) => setTimeout(r, 0));
     expect(browserMock.commands.reset).toHaveBeenCalledWith("toggle-launcher");
+    expect($("#qal-shortcut-status").textContent).toBe(
+      "Scorciatoia aggiornata.",
+    );
   });
 });
 
@@ -264,21 +267,25 @@ describe("autosave (O4)", () => {
   it("saves a valid change without a Save button", async () => {
     const browserMock = await openOptions();
     expect(document.querySelector('button[type="submit"]')).toBeNull();
+    vi.useFakeTimers();
     const field = $("#qal-history-days");
     field.value = "60";
     field.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 450));
+    await vi.advanceTimersByTimeAsync(400);
     expect(browserMock.store.qal_user_config.HISTORY_DAYS).toBe(60);
     expect($("#qal-feedback").textContent).toBe("Salvato.");
   });
 
   it("marks an invalid field and does not save", async () => {
     const browserMock = await openOptions();
+    vi.useFakeTimers();
     const field = $("#qal-history-days");
+    const other = $("#qal-debounce-ms");
     field.value = "999";
     field.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 450));
+    await vi.advanceTimersByTimeAsync(400);
     expect(field.hasAttribute("aria-invalid")).toBe(true);
+    expect(other.hasAttribute("aria-invalid")).toBe(false);
     expect(browserMock.store.qal_user_config).toBeUndefined();
   });
 });
@@ -310,10 +317,11 @@ describe("page layout (O2, O5, S4)", () => {
 describe("review fixes - options (#11)", () => {
   it("an emptied number field is invalid, not zero", async () => {
     const browserMock = await openOptions();
+    vi.useFakeTimers();
     const field = $("#qal-debounce-ms");
     field.value = "";
     field.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 450));
+    await vi.advanceTimersByTimeAsync(400);
     expect(field.hasAttribute("aria-invalid")).toBe(true);
     expect(browserMock.store.qal_user_config).toBeUndefined();
   });
@@ -453,7 +461,12 @@ describe("web search switch robustness (R9 review)", () => {
     sw.dispatchEvent(new Event("change", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 0));
     expect(sw.checked).toBe(false);
-    expect($("#qal-feedback").textContent).not.toBe("");
+    expect($("#qal-feedback").textContent).toBe(
+      "Permesso non concesso: la ricerca sul web resta spenta.",
+    );
+    expect($("#qal-feedback").className).toBe(
+      "qal-options-feedback qal-options-feedback--error",
+    );
   });
 
   it("follows a permission revoked from the add-ons manager", async () => {

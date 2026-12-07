@@ -97,6 +97,20 @@ function loadOptionsPage(browserMock) {
 // Test: form population
 // ---------------------------------------------------------------------------
 
+// Page listeners on `document` outlive each test; release them after each one.
+const documentListeners = [];
+const realAddEventListener = document.addEventListener.bind(document);
+document.addEventListener = (type, listener, options) => {
+  documentListeners.push([type, listener, options]);
+  realAddEventListener(type, listener, options);
+};
+
+afterEach(() => {
+  for (const [type, listener, options] of documentListeners.splice(0)) {
+    document.removeEventListener(type, listener, options);
+  }
+});
+
 describe("options page - form population", () => {
   it("populates inputs with stored values when config exists in storage", async () => {
     const stored = {
@@ -126,12 +140,8 @@ describe("options page - form population", () => {
 
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(document.getElementById("qal-max-tab-results").value).toBe(
-      String(QAL_CONFIG_DEFAULTS.MAX_TAB_RESULTS),
-    );
-    expect(document.getElementById("qal-debounce-ms").value).toBe(
-      String(QAL_CONFIG_DEFAULTS.DEBOUNCE_MS),
-    );
+    expect(document.getElementById("qal-max-tab-results").value).toBe("5");
+    expect(document.getElementById("qal-debounce-ms").value).toBe("80");
   });
 });
 
@@ -149,7 +159,7 @@ describe("options page - save", () => {
     // Set input values
     document.getElementById("qal-max-tab-results").value = "9";
     document.getElementById("qal-max-bookmark-results").value = "4";
-    document.getElementById("qal-max-history-results").value = "4";
+    document.getElementById("qal-max-history-results").value = "3";
     document.getElementById("qal-debounce-ms").value = "100";
     document.getElementById("qal-history-days").value = "7";
     document.getElementById("qal-min-query-length").value = "2";
@@ -161,14 +171,17 @@ describe("options page - save", () => {
 
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(mock.storage.local.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        [CONFIG_STORAGE_KEY]: expect.objectContaining({
-          MAX_TAB_RESULTS: 9,
-          DEBOUNCE_MS: 100,
-        }),
-      }),
-    );
+    expect(mock.storage.local.set).toHaveBeenCalledWith({
+      qal_user_config: {
+        MAX_TAB_RESULTS: 9,
+        MAX_BOOKMARK_RESULTS: 4,
+        MAX_HISTORY_RESULTS: 3,
+        DEBOUNCE_MS: 100,
+        HISTORY_DAYS: 7,
+        MIN_QUERY_LENGTH_EXTENDED: 2,
+        LOADING_THRESHOLD_MS: 200,
+      },
+    });
   });
 
   it("rejects negative values and does not save", async () => {
@@ -325,13 +338,18 @@ describe("options page - checkbox fields", () => {
 
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(mock.storage.local.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        [CONFIG_STORAGE_KEY]: expect.objectContaining({
-          ENABLE_FULLTEXT_SEARCH: true,
-        }),
-      }),
-    );
+    expect(mock.storage.local.set).toHaveBeenCalledWith({
+      qal_user_config: {
+        MAX_TAB_RESULTS: 5,
+        MAX_BOOKMARK_RESULTS: 5,
+        MAX_HISTORY_RESULTS: 5,
+        DEBOUNCE_MS: 80,
+        HISTORY_DAYS: 30,
+        MIN_QUERY_LENGTH_EXTENDED: 2,
+        LOADING_THRESHOLD_MS: 300,
+        ENABLE_FULLTEXT_SEARCH: true,
+      },
+    });
   });
 });
 
@@ -349,9 +367,8 @@ describe("options page - reset", () => {
     document.getElementById("qal-reset-btn").click();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(document.getElementById("qal-max-tab-results").value).toBe(
-      String(QAL_CONFIG_DEFAULTS.MAX_TAB_RESULTS),
-    );
+    expect(mock.storage.local.remove).toHaveBeenCalledWith("qal_user_config");
+    expect(document.getElementById("qal-max-tab-results").value).toBe("5");
   });
 });
 
