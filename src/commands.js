@@ -30,12 +30,10 @@ const APPLICABLE_WHEN = {
 const MIN_SEARCH_COMMAND_QUERY = 3;
 
 function getCommandLabel(command) {
-  if (typeof t !== "function") return command.id;
   return t("commands." + command.id);
 }
 
 function getCommandDescription(command) {
-  if (typeof t !== "function") return "";
   return t("commands." + command.id + ".desc");
 }
 
@@ -75,11 +73,9 @@ function filterCommands(query, tabState = null) {
 
   for (const cmd of available) {
     const label = getCommandLabel(cmd);
-    const match =
-      typeof fuzzyMatch === "function" ? fuzzyMatch(label, q) : null;
-    const isSubstring = !match && label.toLowerCase().includes(q);
+    const match = fuzzyMatch(label, q);
 
-    if (match || isSubstring) {
+    if (match) {
       results.push(toResult(cmd, label, match));
     }
   }

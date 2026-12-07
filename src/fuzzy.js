@@ -54,9 +54,7 @@ function fuzzyScore(item, query) {
 
 function highlightFuzzyMatch(text, indices) {
   if (!text) return "";
-  const escape =
-    typeof escapeHtml === "function" ? escapeHtml : (s) => String(s);
-  if (!indices || indices.length === 0) return escape(text);
+  if (!indices || indices.length === 0) return escapeHtml(text);
 
   const indexSet = new Set(indices);
   const parts = [];
@@ -69,14 +67,14 @@ function highlightFuzzyMatch(text, indices) {
         group += text[i];
         i++;
       }
-      parts.push('<mark class="qal-highlight">' + escape(group) + "</mark>");
+      parts.push('<mark class="qal-highlight">' + escapeHtml(group) + "</mark>");
     } else {
       let group = "";
       while (i < text.length && !indexSet.has(i)) {
         group += text[i];
         i++;
       }
-      parts.push(escape(group));
+      parts.push(escapeHtml(group));
     }
   }
 

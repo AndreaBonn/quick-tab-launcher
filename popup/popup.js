@@ -62,8 +62,7 @@ function init() {
   panelView = panelController.view;
   const { input, results } = state.elements;
 
-  const lens = createIcon("search", 18);
-  if (lens) document.querySelector(".qal-search-icon").appendChild(lens);
+  document.querySelector(".qal-search-icon").appendChild(createIcon("search", 18));
   results.activeDescendantOwner = input;
   applyToggleLabels();
   panelView.renderFooter();
