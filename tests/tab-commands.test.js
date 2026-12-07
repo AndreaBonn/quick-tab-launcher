@@ -289,6 +289,53 @@ describe("findDuplicateTabs", () => {
     expect([group.keep.id, group.dupes.map((t) => t.id)]).toEqual([1, [2, 3]]);
   });
 
+  it("keeps a pinned copy and closes the unpinned one", async () => {
+    givenTabs([
+      { id: 1, url: "https://example.com", active: false, pinned: false, windowId: CURRENT_WINDOW_ID },
+      { id: 2, url: "https://example.com", active: false, pinned: true, windowId: CURRENT_WINDOW_ID },
+    ]);
+
+    const [group] = await mod.findDuplicateTabs();
+
+    expect([group.keep.id, group.dupes.map((t) => t.id)]).toEqual([2, [1]]);
+  });
+
+  it("never lists a pinned tab among the copies to close", async () => {
+    givenTabs([
+      { id: 1, url: "https://example.com", active: false, pinned: true, windowId: CURRENT_WINDOW_ID },
+      { id: 2, url: "https://example.com", active: false, pinned: true, windowId: OTHER_WINDOW_ID },
+      { id: 3, url: "https://example.com", active: false, pinned: false, windowId: CURRENT_WINDOW_ID },
+    ]);
+
+    const [group] = await mod.findDuplicateTabs();
+
+    expect([group.keep.id, group.dupes.map((t) => t.id)]).toEqual([1, [3]]);
+  });
+
+  it("reports no duplicates when every other copy is pinned", async () => {
+    givenTabs([
+      { id: 1, url: "https://example.com", active: false, pinned: true, windowId: CURRENT_WINDOW_ID },
+      { id: 2, url: "https://example.com", active: false, pinned: true, windowId: CURRENT_WINDOW_ID },
+      { id: 3, url: "https://other.com", active: false, pinned: false, windowId: CURRENT_WINDOW_ID },
+      { id: 4, url: "https://other.com", active: false, pinned: false, windowId: CURRENT_WINDOW_ID },
+    ]);
+
+    const duplicates = await mod.findDuplicateTabs();
+
+    expect(duplicates.map((g) => g.keep.id)).toEqual([3]);
+  });
+
+  it("keeps the copy shown in the current window over one active elsewhere", async () => {
+    givenTabs([
+      { id: 1, url: "https://example.com", active: true, pinned: false, windowId: OTHER_WINDOW_ID },
+      { id: 2, url: "https://example.com", active: true, pinned: false, windowId: CURRENT_WINDOW_ID },
+    ]);
+
+    const [group] = await mod.findDuplicateTabs();
+
+    expect([group.keep.id, group.dupes.map((t) => t.id)]).toEqual([2, [1]]);
+  });
+
   it("returns empty for no duplicates", async () => {
     browserMock.tabs.query.mockResolvedValue([
       { id: 1, url: "https://a.com", active: false },

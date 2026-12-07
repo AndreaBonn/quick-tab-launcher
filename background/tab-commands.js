@@ -44,8 +44,22 @@ async function closeOtherTabs() {
   return { closed: toClose.length };
 }
 
+// Which copy survives: the one in view, then a pinned one, then any active one.
+function pickCopyToKeep(tabGroup, currentWindowId) {
+  return (
+    tabGroup.find((t) => t.active && t.windowId === currentWindowId) ||
+    tabGroup.find((t) => t.pinned) ||
+    tabGroup.find((t) => t.active) ||
+    tabGroup[0]
+  );
+}
+
 async function findDuplicateTabs() {
-  const tabs = await browser.tabs.query({});
+  const [tabs, [currentTab]] = await Promise.all([
+    browser.tabs.query({}),
+    browser.tabs.query({ active: true, currentWindow: true }),
+  ]);
+  const currentWindowId = currentTab?.windowId;
   const groups = new Map();
 
   for (const tab of tabs) {
@@ -57,9 +71,10 @@ async function findDuplicateTabs() {
   const duplicates = [];
   for (const [, tabGroup] of groups) {
     if (tabGroup.length <= 1) continue;
-    const keep = tabGroup.find((t) => t.active) || tabGroup[0];
-    const dupes = tabGroup.filter((t) => t.id !== keep.id);
-    duplicates.push({ keep, dupes });
+    const keep = pickCopyToKeep(tabGroup, currentWindowId);
+    // Pinned tabs are never closed, like in close-other-tabs.
+    const dupes = tabGroup.filter((t) => t.id !== keep.id && !t.pinned);
+    if (dupes.length) duplicates.push({ keep, dupes });
   }
 
   return duplicates;
