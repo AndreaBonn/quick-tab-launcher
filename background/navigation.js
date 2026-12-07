@@ -1,4 +1,4 @@
-/* global browser, isPrivilegedUrl, QAL_CONFIG_DEFAULTS */
+/* global browser, isPrivilegedUrl, QAL_CONFIG */
 
 async function handleNavigate(message, senderTabId) {
   try {
@@ -31,8 +31,8 @@ function isOpenableBookmarkUrl(url) {
 async function openBookmarks(urls, windowId) {
   if (!Array.isArray(urls)) return { opened: 0, skipped: 0 };
   let opened = 0;
-  let skipped = Math.max(0, urls.length - QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS);
-  for (const url of urls.slice(0, QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS)) {
+  let skipped = Math.max(0, urls.length - QAL_CONFIG.FOLDER_MAX_BOOKMARKS);
+  for (const url of urls.slice(0, QAL_CONFIG.FOLDER_MAX_BOOKMARKS)) {
     if (!isOpenableBookmarkUrl(url)) {
       skipped++;
       continue;
