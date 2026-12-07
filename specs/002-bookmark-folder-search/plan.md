@@ -48,7 +48,7 @@ Vincoli dell'utente D1-D8 trattati come requisiti (R1-R16). Assunzioni prese da 
 - I3 `?` a campo vuoto apre l'aiuto | fissato da: tests/launcher-features.test.js "? on an empty field lists every shortcut instead of typing"
 - I4 Alt+Invio fuori dal folder mode = Invio | fissato da: T1 (caratterizzazione)
 - I5 7 hook `PanelHooks`, host non toccati | fissato da: `git diff be8ac1d -- content/launcher.js popup/popup.js` vuoto + tests/launcher*.test.js, tests/popup.test.js
-- I6 Route esistenti e forme di risposta | fissato da: tests/background-routes.test.js
+- I6 Route esistenti e forme di risposta | fissato da: tests/background-routes.test.js (il caso "logs a failing handler" esclude search, search-folders e open-bookmarks, che sul fallimento rispondono { error }: B3, D3, D4)
 - I7 Set di indizi `recent`/`search`/`commands` | fissato da: T1 (caratterizzazione, id esatti in ordine)
 - I8 Gate lint e coverage | fissato da: `npm run lint`, `npm run test:coverage`
 - I9 Contratto di caricamento | fissato da: tests/load-order.test.js
