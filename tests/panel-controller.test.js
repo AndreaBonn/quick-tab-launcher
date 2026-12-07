@@ -82,6 +82,13 @@ describe("panel controller", () => {
     expect(error).toHaveBeenCalledWith("Quick TAB Launcher: search error", failure);
   });
 
+  it("renders the error state when the background answers { error }", async () => {
+    const panel = setup({ search: { error: "unavailable" } });
+    await search(panel, "query");
+    expect(panel.elements.results.querySelector(".qal-empty-state").textContent).toContain(t("states.error"));
+    expect(panel.state.flatResults).toEqual([]);
+  });
+
   it.each(["resolve", "reject"])("ignores search %s after the host closes", async (finish) => {
     const request = deferred();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

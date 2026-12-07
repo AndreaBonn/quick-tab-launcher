@@ -5,6 +5,8 @@ const SENDER = { tab: { id: 17, windowId: 4 } };
 const SEARCH_RESULTS = [{ type: "tab", tabId: 23, title: "Example" }];
 const CLOSED_RESULT = { closed: 2 };
 
+const SEARCH_ROUTE_ACTIONS = ["search", "search-folders", "open-bookmarks"];
+
 const ASYNC_ROUTES = [
   { action: "search-folders", handler: "searchBookmarkFolders", fields: { query: "//des/col" }, args: ["//des/col"], value: { matched: 0 }, response: { matched: 0 } },
   { action: "search", handler: "handleSearch", fields: { query: "example" }, args: ["example", 4], value: SEARCH_RESULTS, response: SEARCH_RESULTS },
@@ -59,7 +61,9 @@ describe("background message routes", () => {
   });
 
   it.each([
-    ...ASYNC_ROUTES.filter((route, index, all) => all.findIndex((r) => r.handler === route.handler) === index),
+    // The search routes answer { error } on failure: see "search routes answer even when the handler fails".
+    ...ASYNC_ROUTES.filter((route, index, all) => all.findIndex((r) => r.handler === route.handler) === index)
+      .filter((route) => !SEARCH_ROUTE_ACTIONS.includes(route.action)),
     { action: "restore-session", fields: { sessionId: "session-23" }, handler: "restoreSession" },
   ])("$action logs a failing handler in the background", async ({ action, handler, fields }) => {
     const failure = new Error(`${handler} failed`);
@@ -153,6 +157,27 @@ describe("background message routes", () => {
     expect(operation).toHaveBeenCalledExactlyOnceWith(...(args ?? [message, undefined]));
     if (action === "get-recent-tabs") expect(browserMock.tabs.query).toHaveBeenCalledExactlyOnceWith({ active: true, currentWindow: true });
   });
+});
+
+describe("search routes answer even when the handler fails", () => {
+  it.each([["search", "handleSearch"], ["search-folders", "searchBookmarkFolders"]])(
+    "%s replies { error } instead of leaving the panel waiting",
+    async (action, handler) => {
+      const browserMock = createBrowserMock();
+      const { messageListener } = loadBackground(browserMock);
+      vi.stubGlobal(handler, vi.fn().mockRejectedValue(new Error("boom")));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const reply = vi.fn();
+        expect(messageListener({ action, query: "x" }, SENDER, reply)).toBe(true);
+        await vi.waitFor(() => expect(reply).toHaveBeenCalledWith({ error: "unavailable" }));
+        expect(console.warn).toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+      }
+    },
+  );
 });
 
 describe("open-bookmarks route", () => {
