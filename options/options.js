@@ -1,4 +1,4 @@
-/* global browser, QAL_CONFIG_DEFAULTS, CONFIG_STORAGE_KEY, mergeWithDefaults, t, loadLocale, setLocale, clearLocale, getLocalePreference, applyTranslations, onLocaleChange, setupShortcut, renderShortcut */
+/* global browser, QAL_CONFIG_DEFAULTS, CONFIG_NUMERIC_MIN, CONFIG_STORAGE_KEY, mergeWithDefaults, t, loadLocale, setLocale, clearLocale, getLocalePreference, applyTranslations, onLocaleChange, setupShortcut, renderShortcut */
 
 const WELCOME_PAGE = "welcome/welcome.html";
 const WEB_SEARCH_PERMISSION = { permissions: ["search"] };
@@ -10,27 +10,27 @@ const FIELD_MAP = [
   {
     inputId: "qal-max-tab-results",
     configKey: "MAX_TAB_RESULTS",
-    min: 1,
+    min: CONFIG_NUMERIC_MIN.MAX_TAB_RESULTS,
     max: 50,
   },
   {
     inputId: "qal-max-bookmark-results",
     configKey: "MAX_BOOKMARK_RESULTS",
-    min: 1,
+    min: CONFIG_NUMERIC_MIN.MAX_BOOKMARK_RESULTS,
     max: 50,
   },
   {
     inputId: "qal-max-history-results",
     configKey: "MAX_HISTORY_RESULTS",
-    min: 1,
+    min: CONFIG_NUMERIC_MIN.MAX_HISTORY_RESULTS,
     max: 50,
   },
   { inputId: "qal-debounce-ms", configKey: "DEBOUNCE_MS", min: 0, max: 2000 },
-  { inputId: "qal-history-days", configKey: "HISTORY_DAYS", min: 1, max: 365 },
+  { inputId: "qal-history-days", configKey: "HISTORY_DAYS", min: CONFIG_NUMERIC_MIN.HISTORY_DAYS, max: 365 },
   {
     inputId: "qal-min-query-length",
     configKey: "MIN_QUERY_LENGTH_EXTENDED",
-    min: 1,
+    min: CONFIG_NUMERIC_MIN.MIN_QUERY_LENGTH_EXTENDED,
     max: 10,
   },
   {
@@ -74,13 +74,14 @@ function readFormValues() {
   return values;
 }
 
+function isValidFieldValue(field, val) {
+  return Number.isInteger(val) && val >= field.min && val <= field.max;
+}
+
 function validateValues(values) {
   for (const field of FIELD_MAP) {
     if (field.type === "checkbox") continue;
-    const val = values[field.configKey];
-    if (!Number.isFinite(val) || val < field.min || val > field.max) {
-      return false;
-    }
+    if (!isValidFieldValue(field, values[field.configKey])) return false;
   }
   return true;
 }
@@ -118,9 +119,7 @@ function markInvalidFields(values) {
     if (field.type === "checkbox") continue;
     const input = document.getElementById(field.inputId);
     if (!input) continue;
-    const val = values[field.configKey];
-    const isValid =
-      Number.isFinite(val) && val >= field.min && val <= field.max;
+    const isValid = isValidFieldValue(field, values[field.configKey]);
     input.toggleAttribute("aria-invalid", !isValid);
   }
 }

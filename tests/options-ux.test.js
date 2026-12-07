@@ -315,6 +315,18 @@ describe("page layout (O2, O5, S4)", () => {
 });
 
 describe("review fixes - options (#11)", () => {
+  it("a non-integer number is invalid, not saved", async () => {
+    const browserMock = await openOptions();
+    vi.useFakeTimers();
+    const field = $("#qal-history-days");
+    field.value = "2.5";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(field.hasAttribute("aria-invalid")).toBe(true);
+    expect($("#qal-feedback").className).toContain("--error");
+    expect(browserMock.store.qal_user_config).toBeUndefined();
+  });
+
   it("an emptied number field is invalid, not zero", async () => {
     const browserMock = await openOptions();
     vi.useFakeTimers();

@@ -15,6 +15,27 @@ const {
 // mergeWithDefaults
 // ---------------------------------------------------------------------------
 
+describe("mergeWithDefaults - numeric validity", () => {
+  it.each([0, -1, NaN, 2.5, Infinity])("falls back to the default for FOLDER_MAX_BOOKMARKS %s", (bad) => {
+    const result = mergeWithDefaults(QAL_CONFIG_DEFAULTS, { FOLDER_MAX_BOOKMARKS: bad });
+    expect(result.FOLDER_MAX_BOOKMARKS).toBe(50);
+  });
+
+  it("keeps a valid integer", () => {
+    expect(mergeWithDefaults(QAL_CONFIG_DEFAULTS, { FOLDER_MAX_BOOKMARKS: 20 }).FOLDER_MAX_BOOKMARKS).toBe(20);
+  });
+
+  it("uses the options minimum: MAX_TAB_RESULTS 0 is rejected, DEBOUNCE_MS 0 is accepted", () => {
+    const result = mergeWithDefaults(QAL_CONFIG_DEFAULTS, { MAX_TAB_RESULTS: 0, DEBOUNCE_MS: 0 });
+    expect(result.MAX_TAB_RESULTS).toBe(5);
+    expect(result.DEBOUNCE_MS).toBe(0);
+  });
+
+  it("rejects a negative value for a field without a declared minimum", () => {
+    expect(mergeWithDefaults(QAL_CONFIG_DEFAULTS, { FULLTEXT_MAX_LENGTH: -5 }).FULLTEXT_MAX_LENGTH).toBe(10000);
+  });
+});
+
 describe("mergeWithDefaults", () => {
   it("returns defaults when userConfig is empty", () => {
     const defaults = { MAX_TAB_RESULTS: 5, DEBOUNCE_MS: 80 };

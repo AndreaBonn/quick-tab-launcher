@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const {
   QAL_CONFIG_DEFAULTS,
   CONFIG_STORAGE_KEY,
+  CONFIG_NUMERIC_MIN,
   mergeWithDefaults,
 } = require("../src/config-storage.js");
 
@@ -60,6 +61,7 @@ function loadOptionsPage(browserMock) {
   globalThis.browser = browserMock;
   globalThis.QAL_CONFIG_DEFAULTS = QAL_CONFIG_DEFAULTS;
   globalThis.CONFIG_STORAGE_KEY = CONFIG_STORAGE_KEY;
+  globalThis.CONFIG_NUMERIC_MIN = CONFIG_NUMERIC_MIN;
   globalThis.mergeWithDefaults = mergeWithDefaults;
   globalThis.t = t;
   globalThis.getLocale = getLocale;
