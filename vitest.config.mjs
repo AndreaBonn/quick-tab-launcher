@@ -13,10 +13,10 @@ export default defineConfig({
       include: ["src/**/*.js", "background/**/*.js", "content/**/*.js", "options/**/*.js", "popup/**/*.js", "welcome/**/*.js"],
       exclude: ["tests/**"],
       thresholds: {
-        statements: 98.5,
-        branches: 94,
+        statements: 96.5,
+        branches: 91.5,
         functions: 96.5,
-        lines: 98.5,
+        lines: 97,
       },
     },
   },

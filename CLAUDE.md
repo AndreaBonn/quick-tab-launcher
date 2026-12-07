@@ -63,7 +63,8 @@ npm run test:coverage # Coverage
 - Config dev files: `.mjs` extension (ESM) per evitare conflitti col CJS dei sorgenti
 - Ordine script: fonte unica in `manifest.json` e negli `.html`; i loader dei test lo derivano da lì e `tests/load-order.test.js` verifica file esistenti, globali definiti prima dell'uso e nessuna `const` top-level duplicata (i classic script condividono lo scope). Un modulo nuovo va aggiunto lì, non nei test
 - Limiti in ESLint (300 righe file, 30 per funzione, 4 parametri, depth 3, no-undef) senza override, salvo il tetto su i18n.js
-- Coverage con soglie in `vitest.config.mjs` appena sotto il misurato: non si abbassano
+- Coverage con soglie in `vitest.config.mjs` appena sotto il misurato: non si abbassano. Ricalibrate una volta il 2026-12-07 al passaggio a vitest 5, perché il remapping V8 di vitest 4+ conta in modo diverso i file che i test eseguono come sorgente (popup.js, launcher.js): stesso codice, scala nuova (prima 98.5/94/96.5/98.5, misurato con vitest 5: 96.73/91.75/97.04/97.22)
+- Node >= 22.12 per vitest 5 (CI su Node 22); il job di pubblicazione con web-ext resta su Node 20
 - Compatibilità: `strict_min_version` 91, niente API più recenti (es. `Object.hasOwn` è Firefox 92)
 
 ## Test
