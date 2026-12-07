@@ -489,6 +489,42 @@ button.qal-hint:hover {
   color: var(--qal-warning-bg);
 }
 
+/* --- Folder grouping --- */
+
+.qal-folder-group {
+  margin-bottom: 2px;
+}
+
+.qal-folder-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 28px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--qal-text-secondary);
+  user-select: none;
+}
+
+.qal-folder-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qal-folder-count {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.qal-folder-more {
+  padding: 6px 16px 6px 28px;
+  font-size: 11px;
+  color: var(--qal-text-secondary);
+}
+
 /* --- Domain grouping --- */
 
 .qal-domain-group {

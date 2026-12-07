@@ -137,6 +137,8 @@ const I18N_MESSAGES = {
       "Chiuderà {{count}} schede. Premi Invio di nuovo per confermare, Esc per annullare.",
     "confirm.closeTabs.one":
       "Chiuderà 1 scheda. Premi Invio di nuovo per confermare, Esc per annullare.",
+    "folders.more": "{{count}} segnalibri non mostrati, restringi la ricerca",
+    "folders.more.one": "1 segnalibro non mostrato, restringi la ricerca",
     "noResults.tipShorter":
       "Prova con meno parole o con una parte del nome del sito.",
     "noResults.tipFulltext":
@@ -331,6 +333,8 @@ const I18N_MESSAGES = {
       "This closes {{count}} tabs. Press Enter again to confirm, Esc to cancel.",
     "confirm.closeTabs.one":
       "This closes 1 tab. Press Enter again to confirm, Esc to cancel.",
+    "folders.more": "{{count}} bookmarks not shown, narrow the search",
+    "folders.more.one": "1 bookmark not shown, narrow the search",
     "noResults.tipShorter": "Try fewer words, or part of the site's name.",
     "noResults.tipFulltext": "The word may be in the text of an open page:",
     "noResults.enableFulltext": "search page text too",

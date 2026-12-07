@@ -13,7 +13,7 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T8 collectFolderGroups diretto/ricorsivo, dedup, limite FOLDER_MAX_BOOKMARKS | req: R3 R4 R6 R7 | livello: unit | dip: T7 | par: seq | rollback: revert
 - [ ] T9 Contratto route search-folders: forma, termine vuoto, errore | req: R1 R2 R3 R4 R5 R6 R7 R8 | livello: integrazione | dip: T8 | par: contratto | rollback: revert
 - [ ] T10 Pannello in folder mode: ramo input, ricerca con searchSeq, flatResults, guardia Alt+G | req: R9 R16 | livello: integrazione | dip: T9 T6 | par: contratto | rollback: revert
-- [ ] T11 src/render-folders.js: header percorso, conteggio, nota limite, registrazione | req: R6 R7 | livello: unit | dip: T9 | par: contratto | rollback: revert
+- [x] T11 src/render-folders.js: header percorso, conteggio, nota limite, registrazione | req: R6 R7 | livello: unit | dip: T9 | par: contratto | rollback: revert
 - [ ] T12 Stati del folder mode e stringhe it/en, tetto i18n al misurato | req: R8 R15 | livello: integrazione | dip: T10 T11 | par: seq | rollback: revert
 - [ ] T13 Indizi: set folders e / nella lista completa | req: R15 | livello: unit | dip: T10 T12 | par: seq | rollback: revert
 - [x] T14 Striscia di conferma con messaggio passato dal chiamante, comportamento comandi invariato | req: R12 I2 | livello: unit | dip: T1 | par: ok | rollback: revert
