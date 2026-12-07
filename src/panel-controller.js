@@ -71,6 +71,13 @@ function panelHandleFolderInput(context, query, seq) {
   state.searchTimeout = setTimeout(() => panelSearchFolders(context, query, seq), QAL_CONFIG.DEBOUNCE_MS);
 }
 
+// The background already logged the failure: clear the stale rows and say so.
+function panelShowReplyError({ state, elements }) {
+  state.flatResults = [];
+  state.selectedIndex = -1;
+  renderError(elements.results);
+}
+
 async function panelSearchFolders(context, query, seq) {
   const { state, elements, hooks, logPrefix } = context;
   try {
@@ -78,9 +85,7 @@ async function panelSearchFolders(context, query, seq) {
     if (seq !== state.searchSeq || !hooks.isActive()) return;
     clearTimeout(state.loadingTimeout);
     if (reply?.error) {
-      state.flatResults = [];
-      state.selectedIndex = -1;
-      renderError(elements.results);
+      panelShowReplyError(context);
       return;
     }
     state.folderReply = reply;
@@ -119,6 +124,10 @@ async function panelSearch(context, query, seq) {
     const results = await browser.runtime.sendMessage({ action: "search", query });
     if (seq !== state.searchSeq || !hooks.isActive()) return;
     clearTimeout(state.loadingTimeout);
+    if (results?.error) {
+      panelShowReplyError(context);
+      return;
+    }
     panelApplySearchReply(context, query, results);
   } catch (err) {
     if (seq !== state.searchSeq || !hooks.isActive()) return;

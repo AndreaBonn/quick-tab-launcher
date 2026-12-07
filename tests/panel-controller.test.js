@@ -89,6 +89,29 @@ describe("panel controller", () => {
     expect(panel.state.flatResults).toEqual([]);
   });
 
+  it("drops the previous rows and logs nothing when the background answers { error }", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const replies = [tabResults(), { error: "unavailable" }];
+    const panel = setup({ search: () => replies.shift() });
+    await search(panel, "first");
+    expect(panel.state.flatResults.length).toBeGreaterThan(0);
+
+    await search(panel, "second");
+
+    expect([panel.state.flatResults, panel.state.selectedIndex]).toEqual([[], -1]);
+    expect(panel.elements.results.querySelector(".qal-empty-state").textContent).toContain(t("states.error"));
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("logs when the search request itself fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const panel = setup({ search: () => Promise.reject(new Error("port closed")) });
+
+    await search(panel, "query");
+
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("search error"), expect.any(Error));
+  });
+
   it.each(["resolve", "reject"])("ignores search %s after the host closes", async (finish) => {
     const request = deferred();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
