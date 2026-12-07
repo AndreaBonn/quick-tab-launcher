@@ -134,6 +134,8 @@ const I18N_MESSAGES = {
     "done.sort-tabs-title": "Schede ordinate dalla A alla Z",
     "done.nothing": "Nessuna scheda da chiudere",
     "done.failed": "L'azione non è riuscita",
+    "navigate.privileged": "Firefox non permette di aprire questo indirizzo da un'estensione",
+    "folders.untitled": "(senza nome)",
     "confirm.closeTabs":
       "Chiuderà {{count}} schede. Premi Invio di nuovo per confermare, Esc per annullare.",
     "confirm.closeTabs.one":
@@ -346,6 +348,8 @@ const I18N_MESSAGES = {
     "done.sort-tabs-title": "Tabs sorted A to Z",
     "done.nothing": "No tabs to close",
     "done.failed": "The action did not work",
+    "navigate.privileged": "Firefox does not let an extension open this address",
+    "folders.untitled": "(untitled)",
     "confirm.closeTabs":
       "This closes {{count}} tabs. Press Enter again to confirm, Esc to cancel.",
     "confirm.closeTabs.one":
