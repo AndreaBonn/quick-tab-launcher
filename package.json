@@ -1,6 +1,6 @@
 {
   "name": "quick-actions-launcher",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "description": "Firefox extension: Spotlight-style command palette for tabs, bookmarks, and history.",
   "scripts": {
