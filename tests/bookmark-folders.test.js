@@ -43,3 +43,26 @@ describe("bookmark folder paths", () => {
     expect(folderPathOf(buildFolderIndex([]), "nested")).toEqual([]);
   });
 });
+
+describe("folder query parsing", () => {
+  const { parseFolderQuery, isFolderMode } = require("../src/bookmark-folders.js");
+
+  it.each([
+    ["/des", false, ["des"]],
+    ["//des/col", true, ["des", "col"]],
+    ["  /x", false, ["x"]],
+    ["/design/", false, ["design"]],
+    ["///x", true, ["x"]],
+    ["/", false, []],
+    ["//", true, []],
+    ["/  design / / color  ", false, ["design", "color"]],
+  ])("parses %s as a folder query", (query, recursive, segments) => {
+    expect(isFolderMode(query)).toBe(true);
+    expect(parseFolderQuery(query)).toEqual({ recursive, segments });
+  });
+
+  it.each([">x", "a/b", "  >x", ""])("does not parse %s as a folder query", (query) => {
+    expect(isFolderMode(query)).toBe(false);
+    expect(parseFolderQuery(query)).toBeNull();
+  });
+});

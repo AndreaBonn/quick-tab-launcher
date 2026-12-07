@@ -63,6 +63,7 @@
         "src/render-views.js",
         "src/panel-extras.js",
         "src/onboarding.js",
+        "src/bookmark-folders.js",
         "src/panel-view.js",
         "src/panel-actions.js",
         "src/panel-controller.js",
