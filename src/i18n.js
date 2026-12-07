@@ -137,6 +137,13 @@ const I18N_MESSAGES = {
       "Chiuderà {{count}} schede. Premi Invio di nuovo per confermare, Esc per annullare.",
     "confirm.closeTabs.one":
       "Chiuderà 1 scheda. Premi Invio di nuovo per confermare, Esc per annullare.",
+    "folders.guide.intro":
+      "Scrivi parte del nome di una cartella dopo /. Aggiungi altri / per restringere, per esempio /design/color.",
+    "folders.guide.recursive":
+      "Con // includi anche i segnalibri delle sottocartelle.",
+    "folders.noMatch": "Nessuna cartella contiene \u00ab{{term}}\u00bb",
+    "folders.noBookmarks":
+      "Ho trovato cartelle, ma senza segnalibri da mostrare.",
     "folders.more": "{{count}} segnalibri non mostrati, restringi la ricerca",
     "folders.more.one": "1 segnalibro non mostrato, restringi la ricerca",
     "noResults.tipShorter":
@@ -333,6 +340,13 @@ const I18N_MESSAGES = {
       "This closes {{count}} tabs. Press Enter again to confirm, Esc to cancel.",
     "confirm.closeTabs.one":
       "This closes 1 tab. Press Enter again to confirm, Esc to cancel.",
+    "folders.guide.intro":
+      "Type part of a folder name after /. Add more / to narrow down, for example /design/color.",
+    "folders.guide.recursive":
+      "Start with // to include bookmarks in subfolders too.",
+    "folders.noMatch": "No folder contains \u00ab{{term}}\u00bb",
+    "folders.noBookmarks":
+      "Folders found, but they have no bookmarks to show.",
     "folders.more": "{{count}} bookmarks not shown, narrow the search",
     "folders.more.one": "1 bookmark not shown, narrow the search",
     "noResults.tipShorter": "Try fewer words, or part of the site's name.",

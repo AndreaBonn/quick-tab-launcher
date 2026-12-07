@@ -436,4 +436,29 @@ describe("folder mode", () => {
     expect(panel.state.flatResults[0].folderId).toBe("f");
     expect(renderFolderView).not.toHaveBeenCalled();
   });
+
+  it("shows the existing error state when the background reports unavailable", async () => {
+    const panel = setup({ "search-folders": { error: "unavailable" } });
+    await search(panel, "/design");
+    expect(renderFolderView).not.toHaveBeenCalled();
+    expect(panel.elements.results.textContent).toContain(t("states.error"));
+    expect(panel.state.folderReply).toBeNull();
+    expect(panel.state.flatResults).toEqual([]);
+  });
+
+  it("sends a message for a term and none for a bare slash", async () => {
+    const panel = setup({ "search-folders": reply });
+    await search(panel, "/");
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: "search-folders" }));
+    await search(panel, "/d");
+    expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "search-folders", query: "/d" });
+  });
+
+  it.each([["empty field", ""], ["command mode", ">"], ["normal search", "plain"]])("clears folderReply on %s", async (_name, next) => {
+    const panel = setup({ "search-folders": reply, search: () => tabResults() });
+    await search(panel, "/design");
+    expect(panel.state.folderReply).toEqual(reply);
+    await search(panel, next);
+    expect(panel.state.folderReply).toBeNull();
+  });
 });

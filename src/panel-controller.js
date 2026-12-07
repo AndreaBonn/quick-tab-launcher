@@ -33,6 +33,7 @@ function panelHandleInput(context) {
   clearTimeout(state.loadingTimeout);
   const query = elements.input.value;
   const seq = ++state.searchSeq;
+  state.folderReply = null;
   view.clearPendingConfirm();
   hooks.onQueryChange(query);
   if (!query.trim()) {
@@ -76,6 +77,12 @@ async function panelSearchFolders(context, query, seq) {
     const reply = await browser.runtime.sendMessage({ action: "search-folders", query });
     if (seq !== state.searchSeq || !hooks.isActive()) return;
     clearTimeout(state.loadingTimeout);
+    if (reply?.error) {
+      state.flatResults = [];
+      state.selectedIndex = -1;
+      renderError(elements.results);
+      return;
+    }
     state.folderReply = reply;
     state.flatResults = (reply.groups || []).flatMap((group) => group.bookmarks.map(
       (bookmark) => ({ ...bookmark, type: "bookmark", folderId: group.folderId }),
