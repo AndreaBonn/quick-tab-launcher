@@ -1,4 +1,4 @@
-/* global createPanelView, createPanelActions, isCommandMode, browser, QAL_CONFIG, renderEmpty, renderLoading, renderError, renderCommandResults, renderRecentTabs, updateSelection, filterCommands, matchCommandsForSearch, loadUserConfig, saveUserConfig, t */
+/* global isFolderMode, parseFolderQuery, renderFolderView, createPanelView, createPanelActions, isCommandMode, browser, QAL_CONFIG, renderEmpty, renderLoading, renderError, renderCommandResults, renderRecentTabs, updateSelection, filterCommands, matchCommandsForSearch, loadUserConfig, saveUserConfig, t */
 
 /**
  * Host contract: every hook is required, the controller has no defaults.
@@ -48,8 +48,46 @@ function panelHandleInput(context) {
     panelHandleCommandInput(context, query.trimStart().slice(1));
     return;
   }
+  if (isFolderMode(query)) {
+    view.setFooterMode("folders");
+    panelHandleFolderInput(context, query, seq);
+    return;
+  }
   view.setFooterMode("search");
   panelScheduleSearch(context, query, seq);
+}
+
+function panelHandleFolderInput(context, query, seq) {
+  const { state, elements } = context;
+  state.folderReply = null;
+  state.flatResults = [];
+  state.selectedIndex = -1;
+  if (!parseFolderQuery(query).segments.length) {
+    renderFolderView(elements.results, null, query, -1);
+    return;
+  }
+  state.loadingTimeout = setTimeout(() => renderLoading(elements.results), QAL_CONFIG.LOADING_THRESHOLD_MS);
+  state.searchTimeout = setTimeout(() => panelSearchFolders(context, query, seq), QAL_CONFIG.DEBOUNCE_MS);
+}
+
+async function panelSearchFolders(context, query, seq) {
+  const { state, elements, hooks, logPrefix } = context;
+  try {
+    const reply = await browser.runtime.sendMessage({ action: "search-folders", query });
+    if (seq !== state.searchSeq || !hooks.isActive()) return;
+    clearTimeout(state.loadingTimeout);
+    state.folderReply = reply;
+    state.flatResults = (reply.groups || []).flatMap((group) => group.bookmarks.map(
+      (bookmark) => ({ ...bookmark, type: "bookmark", folderId: group.folderId }),
+    ));
+    state.selectedIndex = state.flatResults.length ? 0 : -1;
+    renderFolderView(elements.results, reply, query, state.selectedIndex);
+  } catch (err) {
+    if (seq !== state.searchSeq || !hooks.isActive()) return;
+    clearTimeout(state.loadingTimeout);
+    console.error(`${logPrefix}: folder search error`, err);
+    renderError(elements.results);
+  }
 }
 
 function panelCancelPendingSearch({ state }) {
@@ -139,7 +177,7 @@ function panelToggleGroupedView(context) {
   state.isGroupedView = !state.isGroupedView;
   panelUpdateToggleStates(context);
   const query = elements.input.value;
-  if (query.trim() && !isCommandMode(query)) {
+  if (query.trim() && !isCommandMode(query) && !isFolderMode(query)) {
     view.rebuildFlatResults();
     view.renderCurrentView(query);
   }
