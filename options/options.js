@@ -203,8 +203,11 @@ async function saveSettings(event) {
 }
 
 async function resetDefaults() {
+  // A pending autosave would write the edited values back over the reset.
+  clearTimeout(autosaveTimeout);
   await browser.storage.local.remove(CONFIG_STORAGE_KEY);
   populateForm(QAL_CONFIG_DEFAULTS);
+  markInvalidFields(QAL_CONFIG_DEFAULTS);
   showFeedback(t("options.feedback.reset"));
 }
 

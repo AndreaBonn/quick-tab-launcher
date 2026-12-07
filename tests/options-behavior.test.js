@@ -130,6 +130,36 @@ describe("reset to defaults (F3)", () => {
     );
   });
 
+  it("clears the invalid mark of a field when the defaults come back", async () => {
+    await openOptions();
+    vi.useFakeTimers();
+    await typeAndWait("qal-max-tab-results", 0);
+    expect($("#qal-max-tab-results").hasAttribute("aria-invalid")).toBe(true);
+
+    $("#qal-reset-btn").click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect($("#qal-max-tab-results").value).toBe("5");
+    expect($("#qal-max-tab-results").hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("drops an autosave still pending when reset is pressed, later edits still save", async () => {
+    const browserMock = await openOptions();
+    vi.useFakeTimers();
+    const field = $("#qal-history-days");
+    field.value = "60";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+
+    $("#qal-reset-btn").click();
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+
+    expect(browserMock.storage.local.set).not.toHaveBeenCalled();
+    expect(browserMock.store[CONFIG_KEY]).toBeUndefined();
+
+    await typeAndWait("qal-history-days", 45);
+    expect(browserMock.store[CONFIG_KEY].HISTORY_DAYS).toBe(45);
+  });
+
   it("does not touch storage before the button is pressed", async () => {
     const browserMock = await openOptions({ stored: { MAX_TAB_RESULTS: 20 } });
     expect(browserMock.storage.local.remove).not.toHaveBeenCalledWith(
