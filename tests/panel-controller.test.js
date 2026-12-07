@@ -162,14 +162,37 @@ describe("panel controller", () => {
     expect(panel.hooks.close).toHaveBeenCalledOnce();
   });
 
-  it("reports nothing to confirm when preview rejects", async () => {
+  it("reports a failed action, not 'nothing to close', when preview rejects", async () => {
     const failure = new Error("Preview failed");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const panel = setup({ "preview-command": () => Promise.reject(failure) });
     const item = showCommand(panel);
     await panel.controller.requestConfirm(item);
-    expect(panel.hooks.onNothingToConfirm).toHaveBeenCalledOnce();
+    expect(panel.elements.toastSlot.textContent).toContain(t("done.failed"));
+    expect(panel.hooks.onNothingToConfirm).not.toHaveBeenCalled();
+    expect(panel.state.pendingConfirmId).toBeNull();
     expect(warn).toHaveBeenCalledWith("Quick TAB Launcher: preview failed", failure);
+  });
+
+  it.each([
+    ["an { error } reply", () => ({ error: "unavailable" })],
+    ["no reply", () => undefined],
+  ])("reports a failed action when preview answers with %s", async (_label, reply) => {
+    const panel = setup({ "preview-command": reply });
+    const item = showCommand(panel);
+    await panel.controller.requestConfirm(item);
+    expect(panel.elements.toastSlot.textContent).toContain(t("done.failed"));
+    expect(panel.hooks.onNothingToConfirm).not.toHaveBeenCalled();
+    expect(panel.elements.results.querySelector(".qal-confirm")).toBeNull();
+    expect(panel.hooks.runCommand).not.toHaveBeenCalled();
+  });
+
+  it("still reports nothing to close when preview succeeds with zero affected tabs", async () => {
+    const panel = setup({ "preview-command": { affected: 0 } });
+    const item = showCommand(panel);
+    await panel.controller.requestConfirm(item);
+    expect(panel.hooks.onNothingToConfirm).toHaveBeenCalledOnce();
+    expect(panel.elements.toastSlot.textContent).not.toContain(t("done.failed"));
   });
 
   it.each([
