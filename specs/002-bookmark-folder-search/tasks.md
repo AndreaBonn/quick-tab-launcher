@@ -1,0 +1,25 @@
+# Tasks 002 - Ricerca per cartelle dei bookmark
+
+Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test` + `npm run lint` verdi a fine task.
+
+- [ ] T0 Baseline: npm ci, npm test, lint, coverage, righe di codice ESLint dei file a ridosso del limite (Sera: S2 si, autorizzato npm ci) | req: I8 | livello: n/a | par: seq | rollback: nessuno
+- [ ] T1 Test di caratterizzazione: Alt+Invio fuori dal folder mode = Invio, set di indizi recent/search/commands esatti | req: I4 I7 | livello: integrazione | dip: T0 | par: ok | rollback: revert
+- [ ] T2 src/bookmark-folders.js buildFolderIndex + folderPathOf, registrato nel background | req: R6 R10 | livello: unit | dip: T0 | par: ok | rollback: revert
+- [ ] T3 searchBookmarks aggiunge folderPath da getTree, fallback senza percorso su errore | req: R10 I1 | livello: integrazione | dip: T2 | par: seq | rollback: revert
+- [ ] T4 Misura getTree e handleSearch su albero sintetico da 10k bookmark, soglia mediana 20 ms (Sera: S3 si, se sfora cache dell'albero invalidata dagli eventi bookmarks, con numeri prima/dopo) | req: R10 | livello: manuale | dip: T3 | par: seq | rollback: revert di T3
+- [ ] T5 Sottotitolo cartella nelle righe bookmark della ricerca normale + CSS | req: R10 | livello: unit | dip: T2 | par: ok | rollback: revert
+- [ ] T6 parseFolderQuery + isFolderMode, modulo registrato in content script e popup.html | req: R1 | livello: unit | dip: T2 | par: ok | rollback: revert
+- [ ] T7 matchFolders: prefisso prima, sottostringa, ordine albero, catena di percorso D6 | req: R2 R5 | livello: unit | dip: T6 | par: seq | rollback: revert
+- [ ] T8 collectFolderGroups diretto/ricorsivo, dedup, limite FOLDER_MAX_BOOKMARKS | req: R3 R4 R6 R7 | livello: unit | dip: T7 | par: seq | rollback: revert
+- [ ] T9 Contratto route search-folders: forma, termine vuoto, errore | req: R1 R2 R3 R4 R5 R6 R7 R8 | livello: integrazione | dip: T8 | par: contratto | rollback: revert
+- [ ] T10 Pannello in folder mode: ramo input, ricerca con searchSeq, flatResults, guardia Alt+G | req: R9 R16 | livello: integrazione | dip: T9 T6 | par: contratto | rollback: revert
+- [ ] T11 src/render-folders.js: header percorso, conteggio, nota limite, registrazione | req: R6 R7 | livello: unit | dip: T9 | par: contratto | rollback: revert
+- [ ] T12 Stati del folder mode e stringhe it/en, tetto i18n al misurato | req: R8 R15 | livello: integrazione | dip: T10 T11 | par: seq | rollback: revert
+- [ ] T13 Indizi: set folders e / nella lista completa | req: R15 | livello: unit | dip: T10 T12 | par: seq | rollback: revert
+- [ ] T14 Striscia di conferma con messaggio passato dal chiamante, comportamento comandi invariato | req: R12 I2 | livello: unit | dip: T1 | par: ok | rollback: revert
+- [ ] T15 Contratto route open-bookmarks: ordine, background, finestra, saltati, tetto | req: R11 R14 | livello: integrazione | dip: T0 | par: contratto | rollback: revert
+- [ ] T16 Alt+Invio apre il gruppo, conferma sopra soglia 10, annullamenti, toast (Sera: S4 si, nel ricorsivo apri tutti apre solo il gruppo-sottocartella mostrato) | req: R11 R12 R14 | livello: integrazione | dip: T10 T13 T14 T15 | par: seq | rollback: revert
+- [ ] T17 Icona apri tutti nell'header del gruppo, click header resta collasso (Sera: S4 si, apre solo il gruppo mostrato) | req: R13 | livello: integrazione | dip: T16 T11 | par: seq | rollback: revert
+- [ ] T18 Indizio Alt+Invio nel set folders e nella lista completa | req: R15 | livello: unit | dip: T16 T13 | par: seq | rollback: revert
+- [ ] T19 CLAUDE.md, gate finali, diff degli host vuoto | req: I5 I8 | livello: n/a | dip: T12 T17 T18 | par: seq | rollback: revert
+- [ ] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
