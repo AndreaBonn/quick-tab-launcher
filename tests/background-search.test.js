@@ -2,6 +2,56 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createBrowserMock, loadBackground } from "./helpers/load-background.js";
 const { QAL_CONFIG } = require("../src/search-utils.js");
 
+describe("bookmark folder paths", () => {
+  beforeEach(() => {
+    const folders = require("../src/bookmark-folders.js");
+    vi.stubGlobal("buildFolderIndex", folders.buildFolderIndex);
+    vi.stubGlobal("folderPathOf", folders.folderPathOf);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("adds paths in result order and reads the tree for each search", async () => {
+    const browserMock = createBrowserMock();
+    const bookmarks = [
+      { id: "b1", title: "First", url: "https://first.example" },
+      { id: "b2", title: "Second", url: "https://second.example" },
+    ];
+    browserMock.bookmarks.search.mockResolvedValue(bookmarks);
+    browserMock.bookmarks.getTree = vi.fn().mockResolvedValue([{ id: "root", children: [
+      { id: "toolbar", title: "Toolbar", children: [
+        { id: "design", title: "Design", children: [bookmarks[0]] }, bookmarks[1],
+      ] },
+    ] }]);
+    loadBackground(browserMock);
+
+    const expected = [
+      { ...bookmarks[0], folderPath: ["Design"] },
+      { ...bookmarks[1], folderPath: ["Toolbar"] },
+    ];
+    expect(await globalThis.searchBookmarks("first")).toEqual(expected);
+    expect(await globalThis.searchBookmarks("second")).toEqual(expected);
+    expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves bookmarks and warns when the tree cannot be read", async () => {
+    const browserMock = createBrowserMock();
+    const bookmark = { id: "b1", title: "First", url: "https://first.example" };
+    const error = new Error("Tree unavailable");
+    browserMock.bookmarks.search.mockResolvedValue([bookmark]);
+    browserMock.bookmarks.getTree = vi.fn().mockRejectedValue(error);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    loadBackground(browserMock);
+
+    try {
+      expect(await globalThis.searchBookmarks("first")).toEqual([bookmark]);
+      expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
 describe("background.js - search handler", () => {
   let browserMock;
   let messageListener;
