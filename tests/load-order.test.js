@@ -217,3 +217,11 @@ describe("duplicates banner loading", () => {
     }
   });
 });
+
+describe("options page script set", () => {
+  it("loads the config storage it needs and not the search helpers it does not use", () => {
+    const names = scriptsFor("options").map((file) => file.split("/").pop());
+    expect(names).toContain("config-storage.js");
+    expect(names).not.toContain("search-utils.js");
+  });
+});
