@@ -114,6 +114,14 @@ describe("open all bookmarks of a folder group (Alt+Enter)", () => {
     expect(toast(panel)).not.toContain("opened");
   });
 
+  it("reports a failure when the background gives no answer", async () => {
+    const panel = setup({ "search-folders": replyOf(3), "open-bookmarks": () => undefined });
+    await showFolders(panel);
+    altEnter(panel);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast(panel)).toBe(t("done.failed"));
+  });
+
   it("shows no toast when the panel closed before the reply, and can open again", async () => {
     let release;
     const pending = new Promise((resolve) => { release = resolve; });

@@ -183,7 +183,7 @@ async function panelSendOpenBookmarks({ state, view, hooks, logPrefix }, urls) {
   let message;
   try {
     const reply = await browser.runtime.sendMessage({ action: "open-bookmarks", urls });
-    message = reply?.error
+    message = !reply || reply.error
       ? t("done.failed")
       : panelOpenedMessage(reply?.opened ?? 0, reply?.skipped ?? 0);
   } catch (err) {
