@@ -140,11 +140,11 @@ describe("background message routes", () => {
   });
 
   it.each([
-    { action: "search", handler: "handleSearch", fields: { query: "example" }, args: ["example", undefined], value: SEARCH_RESULTS },
+    { action: "search", handler: "handleSearch", fields: { query: "example" }, args: ["example", 9], value: SEARCH_RESULTS },
     { action: "web-search", handler: "runWebSearch", fields: { query: "example" }, value: true },
     { action: "get-recent-tabs", handler: "getRecentTabs", args: [31], value: SEARCH_RESULTS },
   ])("$action supports a sender without a tab", async ({ action, handler, fields, args, value }) => {
-    browserMock.tabs.query.mockResolvedValue([{ id: 31 }]);
+    browserMock.tabs.query.mockResolvedValue([{ id: 31, windowId: 9 }]);
     const operation = vi.fn().mockResolvedValue(value);
     vi.stubGlobal(handler, operation);
     const message = { action, ...fields };

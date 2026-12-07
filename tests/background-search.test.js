@@ -137,6 +137,25 @@ describe("background.js - search handler", () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it("marks only the active window's tabs as current when the popup searches (no sender tab)", async () => {
+    const tabs = [
+      { id: 1, title: "Docs here", url: "https://a.example", active: true, windowId: 7 },
+      { id: 2, title: "Docs there", url: "https://b.example", active: true, windowId: 8 },
+    ];
+    browserMock.tabs.query.mockImplementation(async (filter = {}) =>
+      filter.active && filter.currentWindow ? [tabs[0]] : tabs,
+    );
+    browserMock.bookmarks.search.mockResolvedValue([]);
+    browserMock.history.search.mockResolvedValue([]);
+    const sendResponse = vi.fn();
+
+    messageListener({ action: "search", query: "docs" }, {}, sendResponse);
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    const flags = sendResponse.mock.calls[0][0].tabs.map((t) => [t.id, t.isCurrentWindow]);
+    expect(flags.sort()).toEqual([[1, true], [2, false]]);
+  });
+
   it("returns async response for search action", () => {
     const sendResponse = vi.fn();
     const result = messageListener(
@@ -322,9 +341,11 @@ describe("background.js - search handler", () => {
       sendResponse,
     );
 
-    await vi.waitFor(() =>
-      expect(sendResponse).toHaveBeenCalledWith({ tabs: [], bookmarks: [], history: [{ id: "h1", title: "History Item", url: "https://hist.com", visitCount: 5, lastVisitTime: 1700000000000 }] }),
-    );
+    // Real ticks only: vi.waitFor would advance the faked Date while it polls.
+    for (let i = 0; i < 20 && !sendResponse.mock.calls.length; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(sendResponse).toHaveBeenCalledWith({ tabs: [], bookmarks: [], history: [{ id: "h1", title: "History Item", url: "https://hist.com", visitCount: 5, lastVisitTime: 1700000000000 }] });
 
     const historyCall = browserMock.history.search.mock.calls[0][0];
     expect(historyCall.text).toBe("hist");
