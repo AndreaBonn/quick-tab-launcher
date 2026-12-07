@@ -1,4 +1,4 @@
-/* global openBookmarks, handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab, isPrivilegedUrl, handleSearch, browser, QAL_CONFIG, QAL_CONFIG_DEFAULTS, loadUserConfig, mergeWithDefaults, applyConfigToGlobal, CONFIG_STORAGE_KEY, executeCommand, getRecentTabs, restoreSession, closeDomainTabs, closeDuplicateTabs, getDuplicateSummary, previewCommand, undoClose, getActiveTabState */
+/* global searchBookmarkFolders, openBookmarks, handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab, isPrivilegedUrl, handleSearch, browser, QAL_CONFIG, QAL_CONFIG_DEFAULTS, loadUserConfig, mergeWithDefaults, applyConfigToGlobal, CONFIG_STORAGE_KEY, executeCommand, getRecentTabs, restoreSession, closeDomainTabs, closeDuplicateTabs, getDuplicateSummary, previewCommand, undoClose, getActiveTabState */
 
 const PRODUCT_NAME = "Quick Tab Launcher";
 const TOGGLE_COMMAND = "toggle-launcher";
@@ -161,6 +161,12 @@ const MESSAGE_ROUTES = {
     handleSearch(message.query, senderWindowId)
       .then(sendResponse)
       .catch(logRouteFailure("search"));
+    return true;
+  },
+  "search-folders": (message, _sender, sendResponse) => {
+    searchBookmarkFolders(message.query)
+      .then(sendResponse)
+      .catch(logRouteFailure("search-folders"));
     return true;
   },
   "open-bookmarks": (message, sender, sendResponse) => {

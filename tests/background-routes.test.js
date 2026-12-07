@@ -6,6 +6,7 @@ const SEARCH_RESULTS = [{ type: "tab", tabId: 23, title: "Example" }];
 const CLOSED_RESULT = { closed: 2 };
 
 const ASYNC_ROUTES = [
+  { action: "search-folders", handler: "searchBookmarkFolders", fields: { query: "//des/col" }, args: ["//des/col"], value: { matched: 0 }, response: { matched: 0 } },
   { action: "search", handler: "handleSearch", fields: { query: "example" }, args: ["example", 4], value: SEARCH_RESULTS, response: SEARCH_RESULTS },
   { action: "close-tab", handler: "handleCloseTab", fields: { tabId: 23 }, args: [23], value: true, response: { closed: 1 } },
   { action: "close-tab", handler: "handleCloseTab", fields: { tabId: 23 }, args: [23], value: false, response: { closed: 0 } },

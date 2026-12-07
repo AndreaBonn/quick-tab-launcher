@@ -917,3 +917,51 @@ describe("background.js - searchTabs skips executeScript when primaryResults ful
   });
 });
 
+
+describe("folder search contract", () => {
+  beforeEach(() => {
+    Object.assign(globalThis, require("../src/bookmark-folders.js"));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("returns recursive groups, count and fallback titles", async () => {
+    const mock = createBrowserMock();
+    mock.bookmarks.getTree = vi.fn().mockResolvedValue([{ id: "root", children: [{ id: "bar", title: "Toolbar", children: [{ id: "d", title: "Design", children: [{ id: "c", title: "Colors", children: [{ id: "b", title: "", url: "https://example.com/a" }] }] }] }] }]);
+    loadBackground(mock);
+    expect(await globalThis.searchBookmarkFolders("//des/col")).toEqual({ recursive: true, segments: ["des", "col"], matched: 1, groups: [{ folderId: "c", path: ["Design", "Colors"], bookmarks: [{ id: "b", title: "example.com", url: "https://example.com/a" }] }], hidden: 0 });
+  });
+
+  it("avoids tree reads for empty or invalid queries, but reads for a term", async () => {
+    const mock = createBrowserMock();
+    mock.bookmarks.getTree = vi.fn().mockResolvedValue([]);
+    loadBackground(mock);
+    for (const query of ["/", "//", null, 123]) {
+      expect(await globalThis.searchBookmarkFolders(query)).toEqual({ recursive: query === "//", segments: [], matched: 0, groups: [], hidden: 0 });
+    }
+    expect(mock.bookmarks.getTree).not.toHaveBeenCalled();
+    await globalThis.searchBookmarkFolders("/design");
+    expect(mock.bookmarks.getTree).toHaveBeenCalledOnce();
+  });
+
+  it("counts empty matches and limits bookmarks across groups", async () => {
+    const mock = createBrowserMock();
+    const bookmarks = Array.from({ length: 51 }, (_, i) => ({ id: `b${i}`, title: `Bookmark ${i}`, url: `https://example.com/${i}` }));
+    mock.bookmarks.getTree = vi.fn().mockResolvedValue([{ id: "root", children: [{ id: "bar", title: "Toolbar", children: [{ id: "d", title: "Design", children: bookmarks }, { id: "e", title: "Design empty", children: [] }] }] }]);
+    loadBackground(mock);
+    const result = await globalThis.searchBookmarkFolders("/design");
+    expect(result.matched).toBe(2);
+    expect(result.groups[0].bookmarks).toHaveLength(50);
+    expect(result.hidden).toBe(1);
+  });
+
+  it("reports unavailable and warns when the tree fails", async () => {
+    const mock = createBrowserMock();
+    const failure = new Error("unavailable");
+    mock.bookmarks.getTree = vi.fn().mockRejectedValue(failure);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    loadBackground(mock);
+    expect(await globalThis.searchBookmarkFolders("/design")).toEqual({ error: "unavailable" });
+    expect(warn).toHaveBeenCalledWith(expect.any(String), failure);
+    warn.mockRestore();
+  });
+});
