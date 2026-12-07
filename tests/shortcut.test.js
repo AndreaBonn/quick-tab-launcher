@@ -36,6 +36,39 @@ describe("buildShortcut (O1)", () => {
     ).toEqual({ shortcut: "MacCtrl+Shift+Space" });
   });
 
+  // Firefox key names from the commands doc (MDN, from the code table: not
+  // fetched live): arrows lose the "Arrow" prefix, the rest keep their name.
+  it.each([
+    ["Space", "Space"],
+    ["Comma", "Comma"],
+    ["Period", "Period"],
+    ["Home", "Home"],
+    ["End", "End"],
+    ["PageUp", "PageUp"],
+    ["PageDown", "PageDown"],
+    ["Insert", "Insert"],
+    ["Delete", "Delete"],
+    ["ArrowUp", "Up"],
+    ["ArrowDown", "Down"],
+    ["ArrowLeft", "Left"],
+    ["ArrowRight", "Right"],
+  ])("maps the %s key to Firefox's %s", (code, name) => {
+    expect(buildShortcut(key(code, { ctrlKey: true }), false)).toEqual({
+      shortcut: `Ctrl+${name}`,
+    });
+  });
+
+  it.each(["F1", "F9", "F10", "F12"])("accepts %s alone", (code) => {
+    expect(buildShortcut(key(code), false)).toEqual({ shortcut: code });
+  });
+
+  it.each(["F0", "F13", "F20"])("rejects %s as not a Firefox function key", (code) => {
+    expect(buildShortcut(key(code), false)).toEqual({ error: "invalid" });
+    expect(buildShortcut(key(code, { ctrlKey: true }), false)).toEqual({
+      error: "invalid",
+    });
+  });
+
   it("allows a function key alone", () => {
     expect(buildShortcut(key("F2"), false)).toEqual({ shortcut: "F2" });
   });

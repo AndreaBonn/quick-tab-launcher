@@ -8,7 +8,7 @@ const { fuzzyMatch } = require("../src/fuzzy.js");
 
 globalThis.fuzzyMatch = fuzzyMatch;
 
-const { t } = require("../src/i18n.js");
+const { t, I18N_MESSAGES } = require("../src/i18n.js");
 
 globalThis.t = t;
 
@@ -40,20 +40,32 @@ describe("COMMANDS", () => {
   });
 });
 
+describe("command translations", () => {
+  it.each(["it", "en"])("every command has a label and a description in %s", (locale) => {
+    for (const cmd of COMMANDS) {
+      expect(typeof I18N_MESSAGES[locale][`commands.${cmd.id}`], `${locale} label ${cmd.id}`).toBe("string");
+      expect(I18N_MESSAGES[locale][`commands.${cmd.id}`].length).toBeGreaterThan(0);
+      expect(typeof I18N_MESSAGES[locale][`commands.${cmd.id}.desc`], `${locale} desc ${cmd.id}`).toBe("string");
+      expect(I18N_MESSAGES[locale][`commands.${cmd.id}.desc`].length).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("getCommandLabel", () => {
-  it("returns translated label for known command", () => {
-    const cmd = COMMANDS[0];
-    const label = getCommandLabel(cmd);
-    expect(label).toBeTruthy();
-    expect(label).not.toBe(cmd.id);
+  it("returns the Italian label for a known command", () => {
+    const mute = COMMANDS.find((c) => c.id === "mute-tab");
+    expect(getCommandLabel(mute)).toBe("Silenzia scheda");
+  });
+
+  it("falls back to the key for a command without translation", () => {
+    expect(getCommandLabel({ id: "no-such-command" })).toBe("commands.no-such-command");
   });
 });
 
 describe("getCommandDescription", () => {
-  it("returns translated description for known command", () => {
-    const cmd = COMMANDS[0];
-    const desc = getCommandDescription(cmd);
-    expect(desc).toBeTruthy();
+  it("returns the Italian description for a known command", () => {
+    const mute = COMMANDS.find((c) => c.id === "mute-tab");
+    expect(getCommandDescription(mute)).toBe("Toglie l'audio a questa scheda");
   });
 });
 
@@ -74,6 +86,14 @@ describe("filterCommands", () => {
     for (const r of results) {
       expect(r.label.toLowerCase()).toContain("chiudi");
     }
+  });
+
+  it("ignores surrounding whitespace in the query", () => {
+    const plain = filterCommands("chiudi").map((r) => r.id);
+    const padded = filterCommands("  chiudi ").map((r) => r.id);
+
+    expect(plain.length).toBeGreaterThan(0);
+    expect(padded).toEqual(plain);
   });
 
   it("each result has label, description, matchScore, matchIndices", () => {
@@ -175,6 +195,17 @@ describe("matchCommandsForSearch (R7)", () => {
 
   it("ignores short queries to keep normal searches clean", () => {
     expect(matchCommandsForSearch("ch", null)).toEqual([]);
+  });
+
+  it("accepts a query of exactly three characters", () => {
+    const ids = matchCommandsForSearch("sil", null).map((c) => c.id);
+    expect(ids).toEqual(["mute-tab"]);
+  });
+
+  it("does not match in the middle of a word", () => {
+    // "plica" is inside "Duplica" and "duplicate" but starts no word
+    expect(matchCommandsForSearch("plica", null)).toEqual([]);
+    expect(matchCommandsForSearch("dupl", null).map((c) => c.id)).toContain("duplicate-tab");
   });
 
   it("does not match scattered letters the way fuzzy search would", () => {

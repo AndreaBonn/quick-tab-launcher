@@ -113,3 +113,51 @@ describe("folder groups", () => {
     expect(result.hidden).toBe(40);
   });
 });
+
+describe("folder groups on a tree with direct bookmarks at two levels (R3, R4)", () => {
+  const { matchFolders, collectFolderGroups } = require("../src/bookmark-folders.js");
+  const nested = [{ id: "root", children: [{ id: "toolbar", title: "Toolbar", children: [
+    { id: "design", title: "Design", children: [
+      { id: "figma", title: "Figma", url: "https://figma.com" },
+      { id: "color", title: "Color", children: [
+        { id: "coolors", title: "Coolors", url: "https://coolors.co" },
+      ] },
+    ] },
+  ] }] }];
+
+  it("lists parent then child as two groups for // and only the parent for /", () => {
+    const index = buildFolderIndex(nested);
+    const found = matchFolders(index, ["design"]);
+
+    const recursive = collectFolderGroups(index, found, { recursive: true, limit: 50 });
+    const direct = collectFolderGroups(index, found, { recursive: false, limit: 50 });
+
+    expect(recursive.groups).toEqual([
+      { folderId: "design", path: ["Design"], bookmarks: [
+        { id: "figma", title: "Figma", url: "https://figma.com" },
+      ] },
+      { folderId: "color", path: ["Design", "Color"], bookmarks: [
+        { id: "coolors", title: "Coolors", url: "https://coolors.co" },
+      ] },
+    ]);
+    expect(direct.groups).toEqual([
+      { folderId: "design", path: ["Design"], bookmarks: [
+        { id: "figma", title: "Figma", url: "https://figma.com" },
+      ] },
+    ]);
+  });
+
+  it("matches only folders by title, never a bookmark or separator named like the term", () => {
+    const withNoise = [{ id: "root", children: [
+      { id: "docs", title: "Design docs", type: "bookmark", url: "https://docs.example" },
+      { id: "sep", title: "Design", type: "separator" },
+      { id: "folder", title: "Design", type: "folder", children: [
+        { id: "inner", title: "Design docs", type: "bookmark", url: "https://inner.example" },
+      ] },
+    ] }];
+    const index = buildFolderIndex(withNoise);
+
+    expect(matchFolders(index, ["design"]).map((node) => node.id)).toEqual(["folder"]);
+    expect(matchFolders(index, ["docs"])).toEqual([]);
+  });
+});

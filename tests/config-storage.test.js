@@ -130,6 +130,8 @@ describe("QAL_CONFIG_DEFAULTS", () => {
   const EXPECTED_KEYS = [
     "MAX_TAB_RESULTS",
     "MAX_BOOKMARK_RESULTS",
+    "FOLDER_MAX_BOOKMARKS",
+    "OPEN_ALL_CONFIRM_THRESHOLD",
     "MAX_HISTORY_RESULTS",
     "DEBOUNCE_MS",
     "HISTORY_DAYS",
@@ -141,6 +143,20 @@ describe("QAL_CONFIG_DEFAULTS", () => {
     for (const key of EXPECTED_KEYS) {
       expect(QAL_CONFIG_DEFAULTS).toHaveProperty(key);
     }
+  });
+
+  it("pins the folder mode defaults to their documented values", () => {
+    expect(QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS).toBe(50);
+    expect(QAL_CONFIG_DEFAULTS.OPEN_ALL_CONFIRM_THRESHOLD).toBe(10);
+  });
+
+  it("keeps a folder mode override and ignores a wrong-typed one", () => {
+    const merged = mergeWithDefaults(QAL_CONFIG_DEFAULTS, {
+      FOLDER_MAX_BOOKMARKS: 20,
+      OPEN_ALL_CONFIRM_THRESHOLD: "5",
+    });
+    expect(merged.FOLDER_MAX_BOOKMARKS).toBe(20);
+    expect(merged.OPEN_ALL_CONFIRM_THRESHOLD).toBe(10);
   });
 
   it("has positive numeric values for all keys", () => {

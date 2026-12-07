@@ -117,32 +117,52 @@ describe("fuzzyMatch", () => {
   });
 });
 
+describe("fuzzyMatch exact text", () => {
+  it("matches when the query is as long as the text", () => {
+    const result = fuzzyMatch("abc", "abc");
+    expect(result).toEqual({
+      score: FUZZY_BONUS_WORD_BOUNDARY + 2 * FUZZY_BONUS_CONSECUTIVE,
+      indices: [0, 1, 2],
+    });
+    expect(fuzzyMatch("abc", "abcd")).toBeNull();
+  });
+});
+
 describe("fuzzyScore", () => {
   it("returns score from title match", () => {
     const result = fuzzyScore(
       { title: "Facebook", url: "https://other.com" },
       "face",
     );
-    expect(result).not.toBeNull();
-    expect(result.score).toBeGreaterThan(0);
+    // F at the word start + a, c, e consecutive
+    expect(result).toEqual({
+      score: FUZZY_BONUS_WORD_BOUNDARY + 3 * FUZZY_BONUS_CONSECUTIVE,
+    });
   });
 
   it("returns score from URL match when title does not match", () => {
     const result = fuzzyScore(
-      { title: "My Page", url: "https://facebook.com" },
+      { title: "My Page", url: "https://myfacebook.com" },
       "face",
     );
-    expect(result).not.toBeNull();
-    expect(result.score).toBeGreaterThan(0);
+    // f mid-word (base) + a, c, e consecutive
+    expect(result).toEqual({
+      score: FUZZY_BONUS_BASE + 3 * FUZZY_BONUS_CONSECUTIVE,
+    });
   });
 
-  it("returns best score between title and URL", () => {
-    const result = fuzzyScore(
-      { title: "Facebook Home", url: "https://facebook.com" },
+  it("returns the best of title and URL, not their sum, whichever side wins", () => {
+    const titleWins = fuzzyScore(
+      { title: "Facebook Home", url: "https://myfacebook.com" },
       "face",
     );
-    expect(result).not.toBeNull();
-    expect(result.score).toBeGreaterThan(0);
+    const urlWins = fuzzyScore(
+      { title: "myfacebook", url: "https://facebook.com/" },
+      "face",
+    );
+    const boundaryScore = FUZZY_BONUS_WORD_BOUNDARY + 3 * FUZZY_BONUS_CONSECUTIVE;
+    expect(titleWins).toEqual({ score: boundaryScore });
+    expect(urlWins).toEqual({ score: boundaryScore });
   });
 
   it("returns null when neither title nor URL match", () => {

@@ -57,7 +57,9 @@ describe("escapeRegExp", () => {
   it("escapes all regex metacharacters", () => {
     const input = ".*+?^${}()|[]\\";
     const result = escapeRegExp(input);
-    expect(() => new RegExp(result)).not.toThrow();
+    expect(result).toBe("\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\");
+    expect(new RegExp(`^${result}$`).test(input)).toBe(true);
+    expect(new RegExp(`^${result}$`).test("x")).toBe(false);
   });
 
   it("leaves alphanumeric strings unchanged", () => {
@@ -160,6 +162,13 @@ describe("normalizeUrl", () => {
     expect(normalizeUrl("not-a-url/")).toBe("not-a-url");
   });
 
+  it("keeps the port, so different ports are different pages", () => {
+    expect(normalizeUrl("http://localhost:3000/x")).toBe("http://localhost:3000/x");
+    expect(normalizeUrl("http://localhost:3000/x")).not.toBe(
+      normalizeUrl("http://localhost:4000/x")
+    );
+  });
+
   it("treats http and https as different", () => {
     expect(normalizeUrl("http://example.com")).not.toBe(
       normalizeUrl("https://example.com")
@@ -216,6 +225,18 @@ describe("deduplicateResults", () => {
     ];
     const result = deduplicateResults(tabs, bookmarks, []);
     expect(result.bookmarks).toHaveLength(0);
+  });
+});
+
+describe("deduplicateResults ports", () => {
+  it("keeps a bookmark on another port and drops the same-port one", () => {
+    const tabs = [{ id: 1, url: "http://localhost:3000/x" }];
+    const bookmarks = [
+      { id: "b1", url: "http://localhost:4000/x" },
+      { id: "b2", url: "http://localhost:3000/x?ref=bm" },
+    ];
+    const result = deduplicateResults(tabs, bookmarks, []);
+    expect(result.bookmarks.map((b) => b.id)).toEqual(["b1"]);
   });
 });
 
