@@ -5,7 +5,7 @@ const SENDER = { tab: { id: 17, windowId: 4 } };
 const SEARCH_RESULTS = [{ type: "tab", tabId: 23, title: "Example" }];
 const CLOSED_RESULT = { closed: 2 };
 
-const SEARCH_ROUTE_ACTIONS = ["search", "search-folders", "open-bookmarks"];
+const SEARCH_ROUTE_ACTIONS = ["search", "search-folders", "open-bookmarks", "execute-command", "preview-command", "get-active-tab-state"];
 
 const ASYNC_ROUTES = [
   { action: "search-folders", handler: "searchBookmarkFolders", fields: { query: "//des/col" }, args: ["//des/col"], value: { matched: 0 }, response: { matched: 0 } },
@@ -160,7 +160,13 @@ describe("background message routes", () => {
 });
 
 describe("search routes answer even when the handler fails", () => {
-  it.each([["search", "handleSearch"], ["search-folders", "searchBookmarkFolders"]])(
+  it.each([
+    ["search", "handleSearch"],
+    ["search-folders", "searchBookmarkFolders"],
+    ["execute-command", "executeCommand"],
+    ["preview-command", "previewCommand"],
+    ["get-active-tab-state", "getActiveTabState"],
+  ])(
     "%s replies { error } instead of leaving the panel waiting",
     async (action, handler) => {
       const browserMock = createBrowserMock();
