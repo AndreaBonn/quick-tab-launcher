@@ -25,4 +25,4 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) (risposta Q3: B, accettato il click-through su harness Playwright, prova in Firefox reale non eseguita) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
 - [x] B1 Aggiornare le devDependencies con vulnerabilità note (npm audit) con /aggiorna-dipendenze su questo branch, un gruppo per commit (risposta Q1: A su questo branch)
 - [x] B2 Placeholder del campo più corto in it/en che entri nel popup a 400px e citi / cartelle (risposta Q4: A, testo scelto da Claude)
-- [ ] B4 Passare a vitest 5 e @vitest/coverage-v8 5 su questo branch, dopo aver letto le breaking change di vitest 4 e 5 (risposta Q1: B)
+- [?] B4 Passare a vitest 5 e @vitest/coverage-v8 5 su questo branch, dopo aver letto le breaking change di vitest 4 e 5 (risposta Q1: B) (Q: vitest 5 abbassa la coverage misurata sotto le soglie, vedi domande B4)
