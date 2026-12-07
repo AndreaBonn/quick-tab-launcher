@@ -11,10 +11,10 @@
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^3.2.1",
+    "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^9.27.0",
     "globals": "^16.1.0",
     "jsdom": "^26.1.0",
-    "vitest": "^3.2.1"
+    "vitest": "^3.2.7"
   }
 }
