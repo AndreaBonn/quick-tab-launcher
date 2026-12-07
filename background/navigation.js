@@ -43,7 +43,7 @@ async function openBookmarks(urls, windowId) {
       await browser.tabs.create(properties);
       opened++;
     } catch (err) {
-      console.warn("Quick TAB Launcher: bookmark not opened", err);
+      console.warn("Quick TAB Launcher: bookmark not opened", url, err);
       skipped++;
     }
   }
