@@ -25,6 +25,19 @@ function folderPathOf(index, id) {
   return [...(index.get(id) || [])];
 }
 
+function isFolderMode(query) {
+  return query.trimStart().startsWith("/");
+}
+
+function parseFolderQuery(query) {
+  if (!isFolderMode(query)) return null;
+  const trimmed = query.trimStart();
+  const recursive = trimmed.startsWith("//");
+  const segments = trimmed.slice(recursive ? 2 : 1).split("/")
+    .map((segment) => segment.trim()).filter(Boolean);
+  return { recursive, segments };
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { buildFolderIndex, folderPathOf };
+  module.exports = { buildFolderIndex, folderPathOf, isFolderMode, parseFolderQuery };
 }
