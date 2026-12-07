@@ -121,6 +121,8 @@ async function loadLauncher(browserMock) {
     require("../src/render-states.js"),
     require("../src/render-views.js"),
     require("../src/commands.js"),
+    require("../src/bookmark-folders.js"),
+    require("../src/render-folders.js"),
     { tCount: require("../src/i18n.js").tCount },
   );
 

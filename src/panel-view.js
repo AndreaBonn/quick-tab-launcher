@@ -8,6 +8,7 @@ function createPanelState() {
     selectedIndex: -1,
     flatResults: [],
     searchCommands: [],
+    folderReply: null,
     searchTimeout: null,
     searchSeq: 0,
     loadingTimeout: null,

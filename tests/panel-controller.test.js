@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { createBrowserMock } from "./helpers/load-launcher.js";
 
-for (const file of ["config-storage", "search-utils", "fuzzy", "i18n", "icons", "hints", "render-utils", "render-states", "render-views", "panel-extras", "commands", "panel-view", "panel-actions"]) {
+for (const file of ["config-storage", "search-utils", "fuzzy", "i18n", "icons", "hints", "render-utils", "render-states", "render-views", "panel-extras", "commands", "bookmark-folders", "panel-view", "panel-actions"]) {
   Object.assign(globalThis, require(`../src/${file}.js`));
 }
 
@@ -392,5 +392,48 @@ describe("panel controller guards", () => {
     panel.controller.refreshCurrentView();
     await vi.advanceTimersByTimeAsync(0);
     expect(sentActions()).toContain("get-recent-tabs");
+  });
+});
+
+
+describe("folder mode", () => {
+  const reply = { recursive: false, segments: ["design"], matched: 1, groups: [{ folderId: "f", path: ["Design"], bookmarks: [{ id: "b", title: "Example", url: "https://example.com" }] }], hidden: 0 };
+  beforeEach(() => { vi.useFakeTimers(); setLocaleFromStorage("en"); vi.stubGlobal("renderFolderView", vi.fn()); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.replaceChildren(); delete globalThis.browser; });
+
+  it("drops a folder reply superseded by newer input", async () => {
+    const old = deferred();
+    const panel = setup({ "search-folders": () => old.promise, search: () => tabResults() });
+    await search(panel, "/design");
+    await search(panel, "new");
+    old.resolve(reply);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel.elements.results.textContent).toContain("Latest page");
+    expect(panel.state.flatResults[0].type).toBe("tab");
+    expect(renderFolderView).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("Enter on a folder row navigates with ctrl=%s", async (ctrlKey) => {
+    const panel = setup({ "search-folders": reply });
+    await search(panel, "/design");
+    key(panel, "Enter", { ctrlKey });
+    expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "navigate", type: "bookmark", url: "https://example.com", openInCurrent: !ctrlKey });
+    expect(panel.state.flatResults[0]).toEqual({ ...reply.groups[0].bookmarks[0], type: "bookmark", folderId: "f" });
+  });
+
+  it("keeps folder groups on Alt+G and avoids requests for empty terms", async () => {
+    const panel = setup({ "search-folders": reply });
+    await search(panel, "//");
+    expect(renderFolderView).toHaveBeenCalledWith(panel.elements.results, null, "//", -1);
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: "search-folders" }));
+    await search(panel, "/design");
+    expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "search-folders", query: "/design" });
+    expect(panel.state.folderReply).toEqual(reply);
+    expect(panel.state.footerMode).toBe("folders");
+    renderFolderView.mockClear();
+    key(panel, "g", { altKey: true, code: "KeyG" });
+    expect(panel.state.isGroupedView).toBe(true);
+    expect(panel.state.flatResults[0].folderId).toBe("f");
+    expect(renderFolderView).not.toHaveBeenCalled();
   });
 });
