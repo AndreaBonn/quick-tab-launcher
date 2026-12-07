@@ -298,13 +298,18 @@ describe("no results (R8)", () => {
     ).not.toBeNull();
   });
 
-  it("the text search tip turns text search on", async () => {
-    const { shadowRoot, input } = await openWith();
-    globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = false;
-    await type(input, "fattura iva");
-    shadowRoot.querySelector('[data-qal-action="enable-fulltext"]').click();
-    expect(globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH).toBe(true);
-    globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = false;
+  describe("text search tip", () => {
+    afterEach(() => {
+      globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = false;
+    });
+
+    it("turns text search on", async () => {
+      const { shadowRoot, input } = await openWith();
+      expect(globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH).toBe(false);
+      await type(input, "fattura iva");
+      shadowRoot.querySelector('[data-qal-action="enable-fulltext"]').click();
+      expect(globalThis.QAL_CONFIG.ENABLE_FULLTEXT_SEARCH).toBe(true);
+    });
   });
 });
 
@@ -443,8 +448,6 @@ describe("recently closed rows can be reopened by Enter (A3 wording)", () => {
     expect(hint.textContent).toContain("Riapri");
   });
 });
-
-vi.setConfig({ testTimeout: 10000 });
 
 describe("language follows Firefox (L1)", () => {
   async function openIn(uiLanguage, store = {}) {
