@@ -11,11 +11,11 @@ cartella sotto ogni bookmark.
 
 ## Definition of Done
 
-- [ ] R1-R16 della spec, ciascuno coperto da almeno un test nominato in un task sotto e visto rosso prima del codice
-- [ ] I1-I11 verdi: test esistenti invariati e test di caratterizzazione T1 verdi a fine lavoro
-- [ ] `npm test`, `npm run lint`, `npm run test:coverage` verdi (exit 0 e riga `Errors` assente: vedi memoria progetto sugli unhandled error di Vitest)
-- [ ] `git diff be8ac1d -- content/launcher.js popup/popup.js` vuoto (I5)
-- [ ] `src/i18n.js`: tetto `max-lines` alzato solo al valore misurato dopo le stringhe nuove, nessun altro override ESLint nuovo (I8)
+- [x] R1-R16 della spec, ciascuno coperto da almeno un test nominato in un task sotto e visto rosso prima del codice
+- [x] I1-I11 verdi: test esistenti invariati e test di caratterizzazione T1 verdi a fine lavoro
+- [x] `npm test`, `npm run lint`, `npm run test:coverage` verdi (exit 0 e riga `Errors` assente: vedi memoria progetto sugli unhandled error di Vitest)
+- [x] `git diff be8ac1d -- content/launcher.js popup/popup.js` vuoto (I5)
+- [x] `src/i18n.js`: tetto `max-lines` alzato solo al valore misurato dopo le stringhe nuove, nessun altro override ESLint nuovo (I8)
 - [ ] Misura T4 registrata con verdetto, sotto soglia (vedi § Rischi)
 - [ ] Click-through in Firefox (overlay e popup) con esito per ogni controllo, `a11y-gate` a 375 e 1280 px (T20)
 
@@ -34,7 +34,7 @@ Vincoli dell'utente D1-D8 trattati come requisiti (R1-R16). Assunzioni prese da 
 - A7 Il sottotitolo di R10 si aggiunge sotto l'URL, l'URL resta. In folder mode le righe non hanno sottotitolo (il percorso è nell'header).
 - A8 Cartelle trovate ma vuote non producono un gruppo; se tutte sono vuote vale lo stato dedicato di R8.
 - A9 L'apertura è sequenziale (per mantenere l'ordine delle tab), il pannello resta aperto, il toast riporta l'esito. Gli URL `place:` non sono in `PRIVILEGED_URL_PATTERNS`: vengono saltati dal solo handler `open-bookmarks`, la lista dei pattern non cambia (la ricerca normale li tratta come oggi).
-- A10 Il click sull'icona dell'header seleziona la prima riga del gruppo e segue il flusso di Alt+Invio; la striscia di conferma compare su quella riga.
+- A10 Il click sull'icona dell'header seleziona la prima riga del gruppo (o tiene la riga corrente se è già nel gruppo) e segue il flusso di Alt+Invio; la striscia di conferma compare su quella riga.
 - A11 Alt+G in folder mode cambia solo lo stato del toggle (R16).
 - A12 `/` e Alt+Invio compaiono nel set `folders` e nella lista completa, non nei set `recent`/`search` (I7): la scoperta passa da `?`.
 - A13 `FOLDER_MAX_BOOKMARKS` e `OPEN_ALL_CONFIRM_THRESHOLD` stanno in `QAL_CONFIG_DEFAULTS` (D3, D8) ma non diventano campi della pagina opzioni.
@@ -73,10 +73,10 @@ Valutazione:
 - **Logica pura** in `src/bookmark-folders.js`: `buildFolderIndex(tree)`, `folderPathOf(index, id)`, `parseFolderQuery(query)`, `isFolderMode(query)`, `matchFolders(index, segments)`, `collectFolderGroups(index, folders, {recursive, limit})`. Classic script con `module.exports`, caricato nel background (fase 1) e poi in content script e `popup.html` (fase 2, serve `isFolderMode` al pannello).
 - **Background**: `searchBookmarks` aggiunge `folderPath` (fase 1); `searchBookmarkFolders(query)` in `background/search.js` (fase 2); `openBookmarks(urls, windowId)` in `background/navigation.js` (fase 3); due route nuove in `MESSAGE_ROUTES` (`search-folders`, `open-bookmarks`), con `logRouteFailure`.
 - **Contratti dei messaggi** (fissati da T9 e T15, prima di chi li consuma):
-  - `{action:"search-folders", query}` → `{groups:[{folderId, path:string[], bookmarks:[{id,title,url}]}], hidden:number}` oppure `{error:"unavailable"}` se `getTree` rifiuta. Termine vuoto → `{groups:[], hidden:0}` senza chiamare `getTree`.
-  - `{action:"open-bookmarks", urls:string[]}` → `{opened:number, skipped:number}`; finestra = `sender.tab.windowId` se c'è, altrimenti quella corrente.
-- **Pannello**: ramo `isFolderMode` in `panelHandleInput` dopo `isCommandMode`, footer `folders`, stesso `searchSeq`/debounce/loading della ricerca; stato in `state.folderReply`; `flatResults` di righe `type:"bookmark"` con `folderId`. Alt+Invio intercettato in `panelHandleShortcut` solo in folder mode (il `case "Enter"` non cambia, I4). Conferma: `state.pendingConfirmId = "open-folder:<folderId>"` riusando `clearPendingConfirm` (Esc, selezione, input) e la striscia di `buildConfirmStrip`, con il testo passato dal chiamante (T14). Nessun hook nuovo, host non toccati (I5).
-- **Render**: `src/render-folders.js` (render-views.js è a 216 righe di codice, gruppi + stati lo porterebbero al limite). Header con le classi `qal-domain-group qal-folder-group` e `qal-domain-header` per ereditare stile e collasso al click già gestiti; icona `qal-folder-open-all` aria-hidden come `qal-domain-close-all`. Righe con `createResultItem(bm, "bookmarks", "", index)`. Sottotitolo R10 in `createResultText` (`.qal-result-folder`). CSS solo in `content/launcher.css`, che il popup già carica.
+  - `{action:"search-folders", query}` → `{recursive, segments:string[], matched:number, groups:[{folderId, path:string[], bookmarks:[{id,title,url}]}], hidden:number}` (matched distingue "nessuna cartella" da "cartelle senza bookmark", R8) oppure `{error:"unavailable"}` se la ricerca fallisce. Termine vuoto → `{recursive, segments:[], matched:0, groups:[], hidden:0}` senza chiamare `getTree`.
+  - `{action:"open-bookmarks", urls:string[]}` → `{opened:number, skipped:number}` oppure `{error:"unavailable"}` se fallisce; finestra = `sender.tab.windowId` se c'è, altrimenti quella corrente.
+- **Pannello**: ramo `isFolderMode` in `panelHandleInput` dopo `isCommandMode`, footer `folders`, stesso `searchSeq`/debounce/loading della ricerca; stato in `state.folderReply`; `flatResults` di righe `type:"bookmark"` con `folderId`. Alt+Invio intercettato in `panelHandleShortcut` solo in folder mode (il `case "Enter"` non cambia, I4). Conferma: `state.pendingConfirmId = "open-folder:<folderId>"` riusando `clearPendingConfirm` (Esc, selezione, input) e la striscia di `buildConfirmStrip`, con il testo passato dal chiamante (T14). Nessun hook nuovo, host non toccati (I5). Aggiunti in implementazione: `view.selectIndex` (click sull'icona, R13) e `state.isOpeningFolder` (seconda pressione ignorata, R11).
+- **Render**: `src/render-folders.js` (render-views.js è a 216 righe di codice, gruppi + stati lo porterebbero al limite). Header con classi proprie `qal-folder-group` e `qal-folder-header` (nessun collasso al click, il testo dell'header è inerte); icona `qal-folder-open-all` aria-hidden come `qal-domain-close-all`. Righe con `createResultItem(bm, "bookmarks", "", index)`. Sottotitolo R10 in `createResultText` (`.qal-result-folder`). CSS solo in `content/launcher.css`, che il popup già carica.
 
 ## Complessità introdotta
 
@@ -92,7 +92,7 @@ Valutazione:
 
 ## Sub-task
 
-Fasi indipendentemente mergiabili: F1 (T2-T5) dà il sottotitolo cartella alla ricerca normale; F2 (T6-T13) dà la navigazione per cartelle con Invio sul singolo bookmark; F3 (T14-T18) aggiunge "apri tutti"; F4 chiude. Ogni task finisce con `npm test` + `npm run lint` verdi (verify comune V) oltre al suo verify specifico. Commit atomici su main come in 001. Rollback di tutti: `git revert` (nessun dato, nessuna migrazione).
+Fasi indipendentemente mergiabili: F1 (T2-T5) dà il sottotitolo cartella alla ricerca normale; F2 (T6-T13) dà la navigazione per cartelle con Invio sul singolo bookmark; F3 (T14-T18) aggiunge "apri tutti"; F4 chiude. Ogni task finisce con `npm test` + `npm run lint` verdi (verify comune V) oltre al suo verify specifico. Commit atomici sul branch feature/bookmark-folder-search. Rollback di tutti: `git revert` (nessun dato, nessuna migrazione).
 
 T0. Baseline: `npm ci`, poi `npm test`, `npm run lint`, `npm run test:coverage`; annota numero test, coverage e righe di codice ESLint di `src/i18n.js`, `src/render-views.js`, `background/background.js`, `src/panel-actions.js` (10 min) - file: nessuno - rischio: basso
     verify: i tre comandi exit 0 (oggi falliscono: `node_modules` assente) | livello: n/a | dip: - | par: seq | rollback: nessuno
