@@ -22,5 +22,6 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T17 Icona apri tutti nell'header del gruppo, click header resta collasso (Sera: S4 si, apre solo il gruppo mostrato) | req: R13 | livello: integrazione | dip: T16 T11 | par: seq | rollback: revert
 - [x] T18 Indizio Alt+Invio nel set folders e nella lista completa | req: R15 | livello: unit | dip: T16 T13 | par: seq | rollback: revert
 - [x] T19 CLAUDE.md, gate finali, diff degli host vuoto | req: I5 I8 | livello: n/a | dip: T12 T17 T18 | par: seq | rollback: revert
-- [ ] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
+- [?] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) (Q: harness Playwright fatto e verde, resta la prova nel Firefox vero con la checklist di MATTINA) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
 - [?] B1 Aggiornare le devDependencies con vulnerabilità note segnalate da npm audit (Q: aggiorno con /aggiorna-dipendenze su branch a parte?)
+- [?] B2 Placeholder del campo troncato nel popup a 400px, preesistente (Q: accorcio il testo del placeholder? vedi domande B2)
