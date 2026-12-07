@@ -94,7 +94,42 @@ describe("open all bookmarks of a folder group (Alt+Enter)", () => {
     await showFolders(panel);
     altEnter(panel);
     await vi.advanceTimersByTimeAsync(0);
-    expect(toast(panel)).toBe("Opened 1 bookmark, 2 not opened");
+    expect(toast(panel)).toBe("Bookmarks opened: 1, not opened: 2");
+  });
+
+  it("agrees with a single skipped bookmark", async () => {
+    const panel = setup({ "search-folders": replyOf(3), "open-bookmarks": { opened: 2, skipped: 1 } });
+    await showFolders(panel);
+    altEnter(panel);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast(panel)).toBe("Bookmarks opened: 2, not opened: 1");
+  });
+
+  it("reports a failure when the background answers with an error", async () => {
+    const panel = setup({ "search-folders": replyOf(3), "open-bookmarks": { error: "unavailable" } });
+    await showFolders(panel);
+    altEnter(panel);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast(panel)).toBe(t("done.failed"));
+    expect(toast(panel)).not.toContain("opened");
+  });
+
+  it("shows no toast when the panel closed before the reply, and can open again", async () => {
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    const panel = setup({ "search-folders": replyOf(3), "open-bookmarks": () => pending });
+    await showFolders(panel);
+    altEnter(panel);
+    panel.hooks.isActive.mockReturnValue(false);
+    release({ opened: 3, skipped: 0 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast(panel)).toBe("");
+    expect(panel.state.isOpeningFolder).toBe(false);
+    panel.hooks.isActive.mockReturnValue(true);
+    altEnter(panel);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(opens()).toHaveLength(2);
+    expect(toast(panel)).toContain("Opened 3 bookmarks");
   });
 
   it("tells the user when the request fails", async () => {
