@@ -1,5 +1,6 @@
 function buildFolderIndex(tree) {
   const index = new Map();
+  index.tree = tree;
 
   function visit(node, path, depth) {
     if (node.type === "separator") return;
@@ -21,6 +22,30 @@ function buildFolderIndex(tree) {
   return index;
 }
 
+function matchFolders(index, segments) {
+  if (!segments.length) return [];
+  let candidates = index.tree.flatMap((root) => root.children || []);
+  for (const [segmentIndex, segment] of segments.entries()) {
+    const matches = [];
+    function visit(node) {
+      if (node.type === "separator" || node.url) return;
+      if ((node.title || "").toLowerCase().includes(segment.toLowerCase())) matches.push(node);
+      for (const child of node.children || []) visit(child);
+    }
+    for (const node of candidates) visit(node);
+    const unique = [...new Map(matches.map((node) => [node.id, node])).values()];
+    const order = new Map([...index.keys()].map((id, position) => [id, position]));
+    unique.sort((left, right) => order.get(left.id) - order.get(right.id));
+    const term = segment.toLowerCase();
+    candidates = unique.filter((node) => (node.title || "").toLowerCase().startsWith(term))
+      .concat(unique.filter((node) => !(node.title || "").toLowerCase().startsWith(term)));
+    if (segmentIndex < segments.length - 1) {
+      candidates = candidates.flatMap((node) => node.children || []);
+    }
+  }
+  return candidates;
+}
+
 function folderPathOf(index, id) {
   return [...(index.get(id) || [])];
 }
@@ -39,5 +64,5 @@ function parseFolderQuery(query) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { buildFolderIndex, folderPathOf, isFolderMode, parseFolderQuery };
+  module.exports = { buildFolderIndex, folderPathOf, isFolderMode, parseFolderQuery, matchFolders };
 }

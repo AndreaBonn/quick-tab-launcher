@@ -9,7 +9,7 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [ ] T4 Misura getTree e handleSearch su albero sintetico da 10k bookmark, soglia mediana 20 ms (Sera: S3 si, se sfora cache dell'albero invalidata dagli eventi bookmarks, con numeri prima/dopo) | req: R10 | livello: manuale | dip: T3 | par: seq | rollback: revert di T3
 - [ ] T5 Sottotitolo cartella nelle righe bookmark della ricerca normale + CSS | req: R10 | livello: unit | dip: T2 | par: ok | rollback: revert
 - [x] T6 parseFolderQuery + isFolderMode, modulo registrato in content script e popup.html | req: R1 | livello: unit | dip: T2 | par: ok | rollback: revert
-- [ ] T7 matchFolders: prefisso prima, sottostringa, ordine albero, catena di percorso D6 | req: R2 R5 | livello: unit | dip: T6 | par: seq | rollback: revert
+- [x] T7 matchFolders: prefisso prima, sottostringa, ordine albero, catena di percorso D6 | req: R2 R5 | livello: unit | dip: T6 | par: seq | rollback: revert
 - [ ] T8 collectFolderGroups diretto/ricorsivo, dedup, limite FOLDER_MAX_BOOKMARKS | req: R3 R4 R6 R7 | livello: unit | dip: T7 | par: seq | rollback: revert
 - [ ] T9 Contratto route search-folders: forma, termine vuoto, errore | req: R1 R2 R3 R4 R5 R6 R7 R8 | livello: integrazione | dip: T8 | par: contratto | rollback: revert
 - [ ] T10 Pannello in folder mode: ramo input, ricerca con searchSeq, flatResults, guardia Alt+G | req: R9 R16 | livello: integrazione | dip: T9 T6 | par: contratto | rollback: revert

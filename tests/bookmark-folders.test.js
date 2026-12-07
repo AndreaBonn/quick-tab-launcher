@@ -66,3 +66,25 @@ describe("folder query parsing", () => {
     expect(parseFolderQuery(query)).toBeNull();
   });
 });
+
+describe("folder matching", () => {
+  it("orders prefixes before substrings and follows descendant segments", () => {
+    const { matchFolders } = require("../src/bookmark-folders.js");
+    const sample = [{ id: "root", children: [{ id: "sys", title: "System", children: [
+      { id: "codes", title: "Codes", children: [] },
+      { id: "design", title: "Design", children: [{ id: "ui", title: "UI", children: [
+        { id: "color", title: "Color", children: [] },
+      ] }] },
+    ] }] }];
+    const index = buildFolderIndex(sample);
+    expect(matchFolders(index, ["des"]).map((node) => node.id)).toEqual(["design", "codes"]);
+    expect(matchFolders(index, ["DESIGN", "color"]).map((node) => node.id)).toEqual(["color"]);
+    expect(matchFolders(index, ["color", "design"])).toEqual([]);
+    expect(matchFolders(index, ["dsg"])).toEqual([]);
+    const ordered = buildFolderIndex([{ id: "root", children: [
+      { id: "a", title: "Codes", children: [{ id: "first", title: "Color", children: [] }] },
+      { id: "b", title: "Design", children: [{ id: "second", title: "Color", children: [] }] },
+    ] }]);
+    expect(matchFolders(ordered, ["des", "color"]).map((node) => node.id)).toEqual(["first", "second"]);
+  });
+});
