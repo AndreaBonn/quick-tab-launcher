@@ -40,6 +40,7 @@
       "src/i18n.js",
       "src/commands.js",
       "background/tab-commands.js",
+      "src/bookmark-folders.js",
       "background/search.js",
       "background/navigation.js",
       "background/background.js"
