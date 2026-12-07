@@ -1,6 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createBrowserMock, loadBackground } from "./helpers/load-background.js";
 const { QAL_CONFIG } = require("../src/search-utils.js");
+
+// ENABLE_FULLTEXT_SEARCH defaults to false; tests that turn it on must not leak it.
+afterEach(() => {
+  QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = false;
+});
 
 describe("bookmark folder paths", () => {
   beforeEach(() => {
@@ -130,6 +135,8 @@ describe("background.js - search handler", () => {
     ({ messageListener } = loadBackground(browserMock));
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it("returns async response for search action", () => {
     const sendResponse = vi.fn();
     const result = messageListener(
@@ -218,7 +225,7 @@ describe("background.js - search handler", () => {
     expect(results.tabs).toHaveLength(1);
   });
 
-  it("limits tab results to MAX_TAB_RESULTS", async () => {
+  it("limits tab results to 5, the default MAX_TAB_RESULTS", async () => {
     const manyTabs = Array.from({ length: 20 }, (_, i) => ({
       id: i,
       title: `Tab match ${i}`,
@@ -235,11 +242,9 @@ describe("background.js - search handler", () => {
     );
 
     await vi.waitFor(() =>
-      expect(sendResponse).toHaveBeenCalledWith({ tabs: manyTabs.slice(0, QAL_CONFIG.MAX_TAB_RESULTS).map((tab) => ({ ...tab, favIconUrl: null, windowId: undefined, isCurrentWindow: true })), bookmarks: [], history: [] }),
+      expect(sendResponse).toHaveBeenCalledWith({ tabs: manyTabs.slice(0, 5).map((tab) => ({ ...tab, favIconUrl: null, windowId: undefined, isCurrentWindow: true })), bookmarks: [], history: [] }),
     );
-    expect(sendResponse.mock.calls[0][0].tabs).toHaveLength(
-      QAL_CONFIG.MAX_TAB_RESULTS,
-    );
+    expect(sendResponse.mock.calls[0][0].tabs).toHaveLength(5);
   });
 
   it("skips bookmarks and history for single-character queries", async () => {
@@ -295,7 +300,9 @@ describe("background.js - search handler", () => {
     expect(results.bookmarks[0].title).toBe("Bookmark");
   });
 
-  it("searches history with correct time range", async () => {
+  it("searches history over the last 30 days", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1700000000000);
     browserMock.tabs.query.mockResolvedValue([]);
     browserMock.bookmarks.search.mockResolvedValue([]);
     browserMock.history.search.mockResolvedValue([
@@ -321,8 +328,9 @@ describe("background.js - search handler", () => {
 
     const historyCall = browserMock.history.search.mock.calls[0][0];
     expect(historyCall.text).toBe("hist");
-    expect(historyCall.maxResults).toBe(QAL_CONFIG.MAX_HISTORY_RESULTS);
-    expect(historyCall.startTime).toBeGreaterThan(0);
+    expect(historyCall.maxResults).toBe(5);
+    // 1700000000000 - 30 days * 86400000 ms
+    expect(historyCall.startTime).toBe(1697408000000);
   });
 
   it("returns empty results for empty query", async () => {
@@ -560,11 +568,11 @@ describe("background.js - extractTabContent", () => {
     expect(fs.existsSync(path.join(__dirname, "..", file))).toBe(true);
   });
 
-  it("truncates content to FULLTEXT_MAX_LENGTH", async () => {
+  it("truncates content to 10000 characters, the default FULLTEXT_MAX_LENGTH", async () => {
     const longText = "a".repeat(20000);
     browserMock.tabs.executeScript.mockResolvedValue([longText]);
     const content = await globalThis.extractTabContent(1);
-    expect(content.length).toBeLessThanOrEqual(QAL_CONFIG.FULLTEXT_MAX_LENGTH);
+    expect(content).toBe("a".repeat(10000));
   });
 
   it("returns empty string when executeScript throws", async () => {
@@ -685,7 +693,8 @@ describe("background.js - fulltext search", () => {
       {
         id: 2,
         title: "Unrelated",
-        url: "https://other.com",
+        // "https://other.com" would fuzzy-match "term" (t, e, r, m in order)
+        url: "https://zzz.io",
         active: false,
         windowId: 1,
       },
@@ -716,7 +725,7 @@ describe("background.js - fulltext search", () => {
           {
             id: 2,
             title: "Unrelated",
-            url: "https://other.com",
+            url: "https://zzz.io",
             favIconUrl: null,
             active: false,
             windowId: 1,
@@ -774,7 +783,7 @@ describe("background.js - fulltext search", () => {
     expect(browserMock.tabs.executeScript).not.toHaveBeenCalled();
   });
 
-  it("skips tab without error when executeScript fails on it", async () => {
+  it("does not inject into a privileged-URL tab and still finds content matches elsewhere", async () => {
     QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = true;
     browserMock.tabs.query.mockResolvedValue([
       {
@@ -824,6 +833,64 @@ describe("background.js - fulltext search", () => {
     const results = sendResponse.mock.calls[0][0];
     expect(results.tabs).toHaveLength(1);
     expect(results.tabs[0].id).toBe(2);
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledTimes(1);
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledWith(2, { file: "content/extract-content.js" });
+  });
+
+  it("keeps the content matches of other tabs when executeScript rejects on one", async () => {
+    QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = true;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    browserMock.tabs.query.mockResolvedValue([
+      { id: 1, title: "Unrelated", url: "https://zzz.io", active: false, windowId: 1 },
+      { id: 2, title: "Unrelated2", url: "https://yyy.io", active: false, windowId: 1 },
+    ]);
+    browserMock.tabs.executeScript.mockImplementation(async (tabId) => {
+      if (tabId === 1) throw new Error("Cannot access contents of the page");
+      return ["contains the search content here"];
+    });
+
+    const sendResponse = vi.fn();
+    messageListener(
+      { action: "search", query: "search content" },
+      { tab: { id: 99, windowId: 1 } },
+      sendResponse,
+    );
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    const results = sendResponse.mock.calls[0][0];
+    expect(results.tabs.map((t) => t.id)).toEqual([2]);
+    expect(results.tabs[0].isContentMatch).toBe(true);
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      "Quick TAB Launcher: content extraction failed",
+      expect.objectContaining({ message: "Cannot access contents of the page" }),
+    );
+  });
+
+  it("caps title and content matches together at 5, title matches first", async () => {
+    QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = true;
+    const titleTabs = [0, 1, 2].map((i) => ({
+      id: i, title: `match ${i}`, url: `https://t${i}.io`, active: false, windowId: 1,
+    }));
+    const contentTabs = [10, 11, 12, 13].map((id) => ({
+      id, title: `Unrelated ${id}`, url: `https://u${id}.io`, active: false, windowId: 1,
+    }));
+    browserMock.tabs.query.mockResolvedValue([...contentTabs, ...titleTabs]);
+    browserMock.tabs.executeScript.mockResolvedValue(["body with match inside"]);
+
+    const sendResponse = vi.fn();
+    messageListener(
+      { action: "search", query: "match" },
+      { tab: { id: 99, windowId: 1 } },
+      sendResponse,
+    );
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    const tabs = sendResponse.mock.calls[0][0].tabs;
+    expect(tabs.map((t) => t.id)).toEqual([0, 1, 2, 10, 11]);
+    expect(tabs.map((t) => Boolean(t.isContentMatch))).toEqual([false, false, false, true, true]);
+    // all four non-matching tabs were scanned: the cap applies after the scan
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -863,31 +930,32 @@ describe("background.js - extractDomain edge cases", () => {
     });
   });
 
-  it("returns empty string as title fallback when url is empty string", () => {
+  it("falls back to the domain when bookmark and history titles are empty", async () => {
     const browserMock = createBrowserMock();
     const { messageListener } = loadBackground(browserMock);
-
-    browserMock.tabs.query.mockResolvedValue([
-      { id: 1, title: null, url: "", active: false, windowId: 1 },
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    browserMock.tabs.query.mockResolvedValue([]);
+    browserMock.bookmarks.search.mockResolvedValue([
+      { id: "b1", title: "", url: "https://bookmarked.example.org/a" },
+      { id: "b2", title: "Named", url: "https://named.example.org/b" },
+    ]);
+    browserMock.history.search.mockResolvedValue([
+      { id: "h1", title: "", url: "https://visited.example.net/c", visitCount: 2, lastVisitTime: 1700000000000 },
+      { id: "h2", title: "Seen", url: "https://seen.example.net/d", visitCount: 1, lastVisitTime: 1700000000001 },
     ]);
 
-    // Use a query that matches on url field — empty string matches any includes("")
     const sendResponse = vi.fn();
     messageListener(
-      { action: "search", query: "  " },
+      { action: "search", query: "example" },
       { tab: { id: 99, windowId: 1 } },
       sendResponse,
     );
 
-    return vi.waitFor(() => {
-      // query "  " trims to "" → early return with empty results
-      expect(sendResponse).toHaveBeenCalledWith({
-        tabs: [],
-        bookmarks: [],
-        history: []
-      });
-      expect(sendResponse.mock.calls[0][0].tabs).toHaveLength(0);
-    });
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    const { bookmarks, history } = sendResponse.mock.calls[0][0];
+    expect(bookmarks.map((b) => b.title)).toEqual(["bookmarked.example.org", "Named"]);
+    expect(history.map((h) => h.title)).toEqual(["visited.example.net", "Seen"]);
+    warn.mockRestore();
   });
 });
 
@@ -955,37 +1023,103 @@ describe("background.js - searchTabs skips executeScript when primaryResults ful
   let browserMock;
   let messageListener;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     browserMock = createBrowserMock();
     browserMock.tabs.executeScript = vi.fn().mockResolvedValue(["match"]);
     ({ messageListener } = loadBackground(browserMock));
+    // initConfig resets the flag asynchronously: let it settle, then enable
+    await new Promise((r) => setTimeout(r, 0));
     QAL_CONFIG.ENABLE_FULLTEXT_SEARCH = true;
   });
 
-  it("does not call executeScript when titleUrl matches fill MAX_TAB_RESULTS", async () => {
-    const manyTabs = Array.from(
-      { length: QAL_CONFIG.MAX_TAB_RESULTS },
-      (_, i) => ({
-        id: i,
-        title: `match tab ${i}`,
-        url: `https://match${i}.com`,
-        active: false,
-        windowId: 1,
-      }),
-    );
-    browserMock.tabs.query.mockResolvedValue(manyTabs);
+  function matchTabs(count) {
+    return Array.from({ length: count }, (_, i) => ({
+      id: i, title: `match tab ${i}`, url: `https://match${i}.com`, active: false, windowId: 1,
+    }));
+  }
+  const otherTab = { id: 100, title: "Unrelated", url: "https://zzz.io", active: false, windowId: 1 };
 
+  async function runSearch() {
     const sendResponse = vi.fn();
-    messageListener(
-      { action: "search", query: "match" },
-      { tab: { id: 99, windowId: 1 } },
-      sendResponse,
-    );
+    messageListener({ action: "search", query: "match" }, { tab: { id: 99, windowId: 1 } }, sendResponse);
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    return sendResponse.mock.calls[0][0].tabs;
+  }
 
-    await vi.waitFor(() =>
-      expect(sendResponse).toHaveBeenCalledWith({ tabs: manyTabs.map((tab) => ({ ...tab, favIconUrl: null, isCurrentWindow: true })), bookmarks: [], history: [] }),
-    );
+  it("does not scan a non-matching tab when title matches already fill the 5 results", async () => {
+    browserMock.tabs.query.mockResolvedValue([...matchTabs(5), otherTab]);
+
+    const tabs = await runSearch();
+
+    expect(tabs.map((t) => t.id)).toEqual([0, 1, 2, 3, 4]);
     expect(browserMock.tabs.executeScript).not.toHaveBeenCalled();
+  });
+
+  it("scans the non-matching tab when title matches leave room (the flag is really on)", async () => {
+    browserMock.tabs.query.mockResolvedValue([...matchTabs(4), otherTab]);
+
+    const tabs = await runSearch();
+
+    expect(tabs.map((t) => t.id)).toEqual([0, 1, 2, 3, 100]);
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledTimes(1);
+    expect(browserMock.tabs.executeScript).toHaveBeenCalledWith(100, { file: "content/extract-content.js" });
+  });
+});
+
+describe("background.js - tab ranking and caps", () => {
+  let browserMock;
+
+  beforeEach(() => {
+    browserMock = createBrowserMock();
+    loadBackground(browserMock);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const tab = (id, title) => ({ id, title, url: "https://x.io", active: false, windowId: 1 });
+
+  it("loads the fuzzy scorer the manifest ships in the background page", () => {
+    expect(typeof globalThis.fuzzyScore).toBe("function");
+  });
+
+  it("ranks tabs by fuzzy score: contiguous at the start, contiguous inside, then scattered", async () => {
+    // query "ab": "ab x" -> word start + contiguous (best), "xab" -> contiguous
+    // mid-word, "xaxb" -> scattered letters (worst). "zzz" has no a-b at all.
+    browserMock.tabs.query.mockResolvedValue([
+      tab(1, "xaxb"), tab(2, "zzz"), tab(3, "xab"), tab(4, "ab x"),
+    ]);
+
+    const tabs = await globalThis.searchTabs("ab", 1);
+
+    expect(tabs.map((t) => t.id)).toEqual([4, 3, 1]);
+  });
+
+  it("falls back to substring matching in input order when no fuzzy scorer is available", async () => {
+    vi.stubGlobal("fuzzyScore", undefined);
+    browserMock.tabs.query.mockResolvedValue([
+      tab(1, "xaxb"), tab(2, "xab"), tab(3, "ab x"),
+    ]);
+
+    const tabs = await globalThis.searchTabs("ab", 1);
+
+    // "xaxb" contains no "ab" substring: only the two real substrings stay
+    expect(tabs.map((t) => t.id)).toEqual([2, 3]);
+  });
+
+  it("returns at most 5 bookmarks, skipping folders, and does not pad a short list", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bookmarks = Array.from({ length: 7 }, (_, i) => ({
+      id: `b${i}`, title: `Mark ${i}`, url: `https://mark${i}.example`,
+    }));
+    browserMock.bookmarks.search.mockResolvedValue([{ id: "folder", title: "Folder" }, ...bookmarks]);
+
+    const full = await globalThis.searchBookmarks("mark");
+    expect(full.map((b) => b.id)).toEqual(["b0", "b1", "b2", "b3", "b4"]);
+
+    browserMock.bookmarks.search.mockResolvedValue(bookmarks.slice(0, 3));
+    const short = await globalThis.searchBookmarks("mark");
+    expect(short.map((b) => b.id)).toEqual(["b0", "b1", "b2"]);
+    warn.mockRestore();
   });
 });
 
