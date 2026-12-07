@@ -21,6 +21,7 @@ function createPanelState() {
     pendingConfirmId: null,
     panelUndoCount: 0,
     isClosingTab: false,
+    isOpeningFolder: false,
   };
 }
 
@@ -41,6 +42,7 @@ function createPanelView({ state, elements }) {
     renderCurrentView: panelRenderCurrentView.bind(null, context),
     selectNext: panelSelectNext.bind(null, context),
     selectPrev: panelSelectPrev.bind(null, context),
+    selectIndex: panelSelectIndex.bind(null, context),
     removeResultItem: panelRemoveResultItem.bind(null, context),
   };
 }
@@ -140,6 +142,14 @@ function panelSelectPrev(context) {
       ? state.flatResults.length - 1
       : state.selectedIndex - 1;
   updateSelection(elements.results, state.selectedIndex);
+}
+
+function panelSelectIndex(context, index) {
+  const { state, elements } = context;
+  if (index < 0 || index >= state.flatResults.length) return;
+  panelClearPendingConfirm(context);
+  state.selectedIndex = index;
+  updateSelection(elements.results, index);
 }
 
 function panelRemoveResultItem(context, itemEl, tabId) {
