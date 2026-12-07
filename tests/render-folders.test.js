@@ -6,7 +6,7 @@ const {
   formatUrl,
 } = require("../src/search-utils.js");
 const { fuzzyMatch, highlightFuzzyMatch } = require("../src/fuzzy.js");
-const { t, tCount } = require("../src/i18n.js");
+const { t, tCount, setLocaleFromStorage } = require("../src/i18n.js");
 
 globalThis.escapeHtml = escapeHtml;
 globalThis.highlightMatch = highlightMatch;
@@ -46,6 +46,7 @@ describe("renderFolderView", () => {
 
   beforeEach(() => {
     container = document.createElement("div");
+    setLocaleFromStorage("en");
   });
 
   it("renders one group per folder with a path header", () => {
@@ -109,5 +110,34 @@ describe("renderFolderView", () => {
     expect(container.querySelectorAll(".qal-folder-group")).toHaveLength(0);
     renderFolderView(container, makeReply({ groups: [] }), "/x", 0);
     expect(container.querySelectorAll(".qal-folder-group")).toHaveLength(0);
+  });
+
+  describe("states", () => {
+    it("shows the guide when there is no reply yet", () => {
+      renderFolderView(container, null, "/", -1);
+      const text = container.textContent;
+      expect(text).toContain("/design/color");
+      expect(text).toContain("//");
+      expect(container.getAttribute("role")).toBe("status");
+    });
+
+    it("names the last segment when no folder matches", () => {
+      const reply = makeReply({ matched: 0, groups: [], segments: ["design", "zzz"] });
+      renderFolderView(container, reply, "/design/zzz", -1);
+      expect(container.textContent).toBe("No folder contains \u00abzzz\u00bb");
+    });
+
+    it("shows a dedicated message when folders match but hold no bookmarks", () => {
+      renderFolderView(container, makeReply({ groups: [], matched: 2 }), "/design", -1);
+      expect(container.textContent).toContain("no bookmarks");
+      expect(container.textContent).not.toContain("No folder contains");
+    });
+
+    it("does not inject the term as markup", () => {
+      const reply = makeReply({ matched: 0, groups: [], segments: ["<b>x</b>"] });
+      renderFolderView(container, reply, "/<b>x</b>", -1);
+      expect(container.querySelector("b")).toBeNull();
+      expect(container.textContent).toContain("<b>x</b>");
+    });
   });
 });

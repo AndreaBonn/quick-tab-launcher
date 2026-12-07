@@ -1,5 +1,7 @@
 /* global highlightMatch, formatUrl, fuzzyMatch, highlightFuzzyMatch, t, createIcon */
 
+const FOLDER_PATH_SEPARATOR = " \u203A ";
+
 const INITIAL_COLORS = [
   "#e06c75",
   "#e5c07b",
@@ -154,7 +156,7 @@ function createResultText(item, query) {
   container.append(titleEl, urlEl);
   if (Array.isArray(item.folderPath) && item.folderPath.length > 0) {
     const folderEl = createElement("span", "qal-result-folder");
-    folderEl.textContent = item.folderPath.join(" \u203A ");
+    folderEl.textContent = item.folderPath.join(FOLDER_PATH_SEPARATOR);
     container.appendChild(folderEl);
   }
   return container;
@@ -238,6 +240,7 @@ function reindexItems(container) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+    FOLDER_PATH_SEPARATOR,
     createElement,
     appendIcon,
     createEnterHint,

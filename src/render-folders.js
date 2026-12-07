@@ -1,5 +1,4 @@
-/* global createElement, createSection, createResultItem, setResultsRole, updateSelection, renderNoResults, tCount */
-const FOLDER_PATH_SEPARATOR = " › ";
+/* global createElement, createSection, createResultItem, setResultsRole, updateSelection, t, tCount, FOLDER_PATH_SEPARATOR */
 
 function createFolderGroup(group) {
   const folderGroup = createElement("div", "qal-folder-group");
@@ -20,17 +19,40 @@ function createHiddenNote(hidden) {
   return note;
 }
 
+function renderFolderStatus(container, lines) {
+  setResultsRole(container, "status");
+  const box = createElement("div", "qal-empty-state");
+  for (const line of lines) {
+    const paragraph = createElement("p", "qal-empty-message");
+    paragraph.textContent = line;
+    box.appendChild(paragraph);
+  }
+  container.appendChild(box);
+}
+
+// A null reply means "no term yet": nothing was asked, so teach the syntax.
+function renderFolderEmptyState(container, reply) {
+  if (!reply) {
+    renderFolderStatus(container, [t("folders.guide.intro"), t("folders.guide.recursive")]);
+  } else if (!reply.matched) {
+    const segments = reply.segments || [];
+    renderFolderStatus(container, [t("folders.noMatch", { term: segments[segments.length - 1] || "" })]);
+  } else {
+    renderFolderStatus(container, [t("folders.noBookmarks")]);
+  }
+}
+
 // Rows are indexed globally in group order: the controller builds its flat
 // result list in the same order, so data-index maps one to one.
 function renderFolderView(container, reply, query, selectedIndex) {
   container.innerHTML = "";
-  setResultsRole(container, "listbox");
   const groups = reply?.groups || [];
   const total = groups.reduce((sum, g) => sum + g.bookmarks.length, 0);
   if (total === 0) {
-    renderNoResults(container, query);
+    renderFolderEmptyState(container, reply);
     return;
   }
+  setResultsRole(container, "listbox");
   const section = createSection("bookmarks", total);
   let globalIndex = 0;
   for (const group of groups) {
