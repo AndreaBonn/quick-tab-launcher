@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { createBrowserMock } from "./helpers/load-launcher.js";
 
-for (const file of ["config-storage", "search-utils", "fuzzy", "i18n", "icons", "hints", "render-utils", "render-states", "render-views", "panel-extras", "commands", "bookmark-folders", "panel-view", "panel-actions"]) {
+for (const file of ["config-storage", "search-utils", "fuzzy", "i18n", "icons", "hints", "render-utils", "render-states", "render-views", "render-folders", "panel-extras", "commands", "bookmark-folders", "panel-view", "panel-actions"]) {
   Object.assign(globalThis, require(`../src/${file}.js`));
 }
 
@@ -50,9 +50,9 @@ describe("panel controller", () => {
     await search(panel, "old");
     await search(panel, "new");
     old.resolve(tabResults("Obsolete page"));
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
     expect(panel.elements.results.textContent).toContain("Latest page");
+    expect(panel.elements.results.textContent).not.toContain("Obsolete page");
     expect(panel.state.results.tabs[0].title).toBe("Latest page");
     expect(panel.hooks.onQueryChange).toHaveBeenLastCalledWith("new");
   });
@@ -405,8 +405,8 @@ describe("panel controller guards", () => {
 
 describe("folder mode", () => {
   const reply = { recursive: false, segments: ["design"], matched: 1, groups: [{ folderId: "f", path: ["Design"], bookmarks: [{ id: "b", title: "Example", url: "https://example.com" }] }], hidden: 0 };
-  beforeEach(() => { vi.useFakeTimers(); setLocaleFromStorage("en"); vi.stubGlobal("renderFolderView", vi.fn()); });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.replaceChildren(); delete globalThis.browser; });
+  beforeEach(() => { vi.useFakeTimers(); setLocaleFromStorage("en"); });
+  afterEach(() => { vi.useRealTimers(); document.body.replaceChildren(); delete globalThis.browser; });
 
   it("drops a folder reply superseded by newer input", async () => {
     const old = deferred();
@@ -417,7 +417,7 @@ describe("folder mode", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(panel.elements.results.textContent).toContain("Latest page");
     expect(panel.state.flatResults[0].type).toBe("tab");
-    expect(renderFolderView).not.toHaveBeenCalled();
+    expect(panel.elements.results.querySelector(".qal-folder-group")).toBeNull();
   });
 
   it.each([false, true])("Enter on a folder row navigates with ctrl=%s", async (ctrlKey) => {
@@ -431,23 +431,25 @@ describe("folder mode", () => {
   it("keeps folder groups on Alt+G and avoids requests for empty terms", async () => {
     const panel = setup({ "search-folders": reply });
     await search(panel, "//");
-    expect(renderFolderView).toHaveBeenCalledWith(panel.elements.results, null, "//", -1);
+    expect(panel.elements.results.textContent).toContain(t("folders.guide.intro"));
+    expect(panel.state.selectedIndex).toBe(-1);
     expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: "search-folders" }));
     await search(panel, "/design");
     expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ action: "search-folders", query: "/design" });
     expect(panel.state.folderReply).toEqual(reply);
     expect(panel.state.footerMode).toBe("folders");
-    renderFolderView.mockClear();
+    const folderMarkup = panel.elements.results.innerHTML;
+    expect(panel.elements.results.querySelector(".qal-folder-group").dataset.folderId).toBe("f");
     key(panel, "g", { altKey: true, code: "KeyG" });
     expect(panel.state.isGroupedView).toBe(true);
     expect(panel.state.flatResults[0].folderId).toBe("f");
-    expect(renderFolderView).not.toHaveBeenCalled();
+    expect(panel.elements.results.innerHTML).toBe(folderMarkup);
   });
 
   it("shows the existing error state when the background reports unavailable", async () => {
     const panel = setup({ "search-folders": { error: "unavailable" } });
     await search(panel, "/design");
-    expect(renderFolderView).not.toHaveBeenCalled();
+    expect(panel.elements.results.querySelector(".qal-folder-group")).toBeNull();
     expect(panel.elements.results.textContent).toContain(t("states.error"));
     expect(panel.state.folderReply).toBeNull();
     expect(panel.state.flatResults).toEqual([]);
@@ -467,5 +469,128 @@ describe("folder mode", () => {
     expect(panel.state.folderReply).toEqual(reply);
     await search(panel, next);
     expect(panel.state.folderReply).toBeNull();
+  });
+
+  it("keeps the newer folder results when an older request rejects afterwards", async () => {
+    const old = deferred();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const panel = setup({ "search-folders": ({ query }) => query === "/old" ? old.promise : reply });
+    await search(panel, "/old");
+    await search(panel, "/design");
+    expect(panel.elements.results.querySelector(".qal-folder-group")).not.toBeNull();
+    old.reject(new Error("Old failure"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel.elements.results.querySelector(".qal-folder-group")).not.toBeNull();
+    expect(panel.elements.results.textContent).not.toContain(t("states.error"));
+    expect(panel.state.flatResults).toHaveLength(1);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("renders the error state and logs when the current folder search rejects", async () => {
+    const failure = new Error("Folder search failed");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const panel = setup({ "search-folders": () => Promise.reject(failure) });
+    await search(panel, "/design");
+    expect(panel.elements.results.querySelector(".qal-empty-state").textContent).toContain(t("states.error"));
+    expect(error).toHaveBeenCalledWith("Quick TAB Launcher: folder search error", failure);
+  });
+
+  it("selects the first row for a reply with groups and nothing for one without", async () => {
+    const empty = { ...reply, groups: [], matched: 1 };
+    const panel = setup({ "search-folders": ({ query }) => query === "/design" ? reply : empty });
+    await search(panel, "/design");
+    expect(panel.state.selectedIndex).toBe(0);
+    await search(panel, "/empty");
+    expect(panel.state.flatResults).toEqual([]);
+    expect(panel.state.selectedIndex).toBe(-1);
+    expect(panel.elements.results.textContent).toContain(t("folders.noBookmarks"));
+  });
+
+  it("shows loading only once the threshold has passed and drops it when the reply lands", async () => {
+    const pending = deferred();
+    const panel = setup({ "search-folders": () => pending.promise });
+    await search(panel, "/design");
+    await vi.advanceTimersByTimeAsync(QAL_CONFIG.LOADING_THRESHOLD_MS - QAL_CONFIG.DEBOUNCE_MS - 1);
+    expect(panel.elements.results.textContent).not.toContain(t("states.loading"));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(panel.elements.results.textContent).toContain(t("states.loading"));
+    pending.resolve(reply);
+    await vi.advanceTimersByTimeAsync(QAL_CONFIG.LOADING_THRESHOLD_MS);
+    expect(panel.elements.results.textContent).not.toContain(t("states.loading"));
+    expect(panel.elements.results.querySelector(".qal-folder-group")).not.toBeNull();
+  });
+});
+
+describe("panel actions modifiers and guards", () => {
+  const folderReply = { recursive: false, segments: ["design"], matched: 1, groups: [{ folderId: "f", path: ["Design"], bookmarks: [{ id: "b", title: "Example", url: "https://example.com" }] }], hidden: 0 };
+  const navigations = () => browser.runtime.sendMessage.mock.calls.map(([m]) => m).filter((m) => m.action === "navigate");
+  const opens = () => browser.runtime.sendMessage.mock.calls.map(([m]) => m).filter((m) => m.action === "open-bookmarks");
+  const bookmarkNavigation = (openInCurrent) => ({ action: "navigate", type: "bookmark", url: "https://example.com", openInCurrent });
+  beforeEach(() => { vi.useFakeTimers(); setLocaleFromStorage("en"); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); document.body.replaceChildren(); delete globalThis.browser; });
+
+  it.each([
+    ["no modifier", {}, true],
+    ["ctrl", { ctrlKey: true }, false],
+    ["cmd", { metaKey: true }, false],
+  ])("click with %s opens a bookmark in the current tab only without a modifier", async (_name, modifiers, openInCurrent) => {
+    const panel = setup({ "search-folders": folderReply });
+    await search(panel, "/design");
+    const target = panel.elements.results.querySelector(".qal-result-item");
+    panel.controller.handleResultClick({ target, stopPropagation: vi.fn(), ctrlKey: false, metaKey: false, ...modifiers });
+    expect(navigations()).toEqual([bookmarkNavigation(openInCurrent)]);
+  });
+
+  it.each([
+    ["no modifier", {}, true],
+    ["ctrl", { ctrlKey: true }, false],
+    ["cmd", { metaKey: true }, false],
+  ])("Enter with %s opens a bookmark in the current tab only without a modifier", async (_name, modifiers, openInCurrent) => {
+    const panel = setup({ "search-folders": folderReply });
+    await search(panel, "/design");
+    key(panel, "Enter", modifiers);
+    expect(navigations()).toEqual([bookmarkNavigation(openInCurrent)]);
+  });
+
+  it("Alt+Enter opens the folder group but Alt+Cmd+Enter opens the row in a new tab instead", async () => {
+    const panel = setup({ "search-folders": folderReply, "open-bookmarks": { opened: 1, skipped: 0 } });
+    await search(panel, "/design");
+    key(panel, "Enter", { altKey: true, metaKey: true });
+    expect(opens()).toEqual([]);
+    expect(navigations()).toEqual([bookmarkNavigation(false)]);
+    key(panel, "Enter", { altKey: true });
+    expect(opens()).toEqual([{ action: "open-bookmarks", urls: ["https://example.com"] }]);
+    expect(navigations()).toHaveLength(1);
+  });
+
+  it("names a closed tab by its url when it has no title", async () => {
+    const untitled = { ...emptyResults(), tabs: [{ id: 7, url: "https://untitled.example.com" }] };
+    const panel = setup({ search: () => untitled, "close-tab": { closed: 1 } });
+    await search(panel, "example");
+    await panel.controller.closeTab(0);
+    expect(panel.elements.toastSlot.textContent).toContain("Tab closed: https://untitled.example.com");
+  });
+
+  it("does nothing on Enter without results and navigates once there is one", async () => {
+    const panel = setup({ search: ({ query }) => query === "example" ? tabResults() : emptyResults() });
+    await search(panel, "nothing");
+    expect(() => key(panel, "Enter")).not.toThrow();
+    expect(navigations()).toEqual([]);
+    expect(panel.hooks.afterNavigate).not.toHaveBeenCalled();
+    expect(panel.hooks.runCommand).not.toHaveBeenCalled();
+    await search(panel, "example");
+    key(panel, "Enter");
+    expect(navigations()).toEqual([{ action: "navigate", type: "tab", tabId: 7 }]);
+  });
+
+  it("Tab selects the next row and prevents default, Shift+Tab does neither", async () => {
+    const two = { ...emptyResults(), tabs: [{ id: 7, title: "One", url: "https://one.example.com" }, { id: 8, title: "Two", url: "https://two.example.com" }] };
+    const panel = setup({ search: () => two });
+    await search(panel, "example");
+    expect(panel.state.selectedIndex).toBe(0);
+    expect(key(panel, "Tab").defaultPrevented).toBe(true);
+    expect(panel.state.selectedIndex).toBe(1);
+    expect(key(panel, "Tab", { shiftKey: true }).defaultPrevented).toBe(false);
+    expect(panel.state.selectedIndex).toBe(1);
   });
 });
