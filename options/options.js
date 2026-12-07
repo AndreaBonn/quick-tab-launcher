@@ -1,4 +1,4 @@
-/* global browser, QAL_CONFIG_DEFAULTS, CONFIG_NUMERIC_MIN, CONFIG_STORAGE_KEY, mergeWithDefaults, t, loadLocale, setLocale, clearLocale, getLocalePreference, applyTranslations, onLocaleChange, setupShortcut, renderShortcut */
+/* global browser, QAL_CONFIG_DEFAULTS, CONFIG_NUMERIC_MIN, CONFIG_NUMERIC_MAX, CONFIG_STORAGE_KEY, mergeWithDefaults, t, loadLocale, setLocale, clearLocale, getLocalePreference, applyTranslations, onLocaleChange, setupShortcut, renderShortcut */
 
 const WELCOME_PAGE = "welcome/welcome.html";
 const WEB_SEARCH_PERMISSION = { permissions: ["search"] };
@@ -11,33 +11,33 @@ const FIELD_MAP = [
     inputId: "qal-max-tab-results",
     configKey: "MAX_TAB_RESULTS",
     min: CONFIG_NUMERIC_MIN.MAX_TAB_RESULTS,
-    max: 50,
+    max: CONFIG_NUMERIC_MAX.MAX_TAB_RESULTS,
   },
   {
     inputId: "qal-max-bookmark-results",
     configKey: "MAX_BOOKMARK_RESULTS",
     min: CONFIG_NUMERIC_MIN.MAX_BOOKMARK_RESULTS,
-    max: 50,
+    max: CONFIG_NUMERIC_MAX.MAX_BOOKMARK_RESULTS,
   },
   {
     inputId: "qal-max-history-results",
     configKey: "MAX_HISTORY_RESULTS",
     min: CONFIG_NUMERIC_MIN.MAX_HISTORY_RESULTS,
-    max: 50,
+    max: CONFIG_NUMERIC_MAX.MAX_HISTORY_RESULTS,
   },
-  { inputId: "qal-debounce-ms", configKey: "DEBOUNCE_MS", min: 0, max: 2000 },
-  { inputId: "qal-history-days", configKey: "HISTORY_DAYS", min: CONFIG_NUMERIC_MIN.HISTORY_DAYS, max: 365 },
+  { inputId: "qal-debounce-ms", configKey: "DEBOUNCE_MS", min: 0, max: CONFIG_NUMERIC_MAX.DEBOUNCE_MS },
+  { inputId: "qal-history-days", configKey: "HISTORY_DAYS", min: CONFIG_NUMERIC_MIN.HISTORY_DAYS, max: CONFIG_NUMERIC_MAX.HISTORY_DAYS },
   {
     inputId: "qal-min-query-length",
     configKey: "MIN_QUERY_LENGTH_EXTENDED",
     min: CONFIG_NUMERIC_MIN.MIN_QUERY_LENGTH_EXTENDED,
-    max: 10,
+    max: CONFIG_NUMERIC_MAX.MIN_QUERY_LENGTH_EXTENDED,
   },
   {
     inputId: "qal-loading-threshold-ms",
     configKey: "LOADING_THRESHOLD_MS",
     min: 0,
-    max: 5000,
+    max: CONFIG_NUMERIC_MAX.LOADING_THRESHOLD_MS,
   },
   {
     inputId: "qal-enable-fulltext-search",

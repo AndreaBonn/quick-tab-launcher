@@ -4,6 +4,7 @@ const {
   QAL_CONFIG_DEFAULTS,
   CONFIG_STORAGE_KEY,
   CONFIG_NUMERIC_MIN,
+  CONFIG_NUMERIC_MAX,
   mergeWithDefaults,
 } = require("../src/config-storage.js");
 
@@ -62,6 +63,7 @@ function loadOptionsPage(browserMock) {
   globalThis.QAL_CONFIG_DEFAULTS = QAL_CONFIG_DEFAULTS;
   globalThis.CONFIG_STORAGE_KEY = CONFIG_STORAGE_KEY;
   globalThis.CONFIG_NUMERIC_MIN = CONFIG_NUMERIC_MIN;
+  globalThis.CONFIG_NUMERIC_MAX = CONFIG_NUMERIC_MAX;
   globalThis.mergeWithDefaults = mergeWithDefaults;
   globalThis.t = t;
   globalThis.getLocale = getLocale;

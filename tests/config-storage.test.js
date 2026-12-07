@@ -6,6 +6,7 @@ const {
   QAL_CONFIG_DEFAULTS,
   CONFIG_STORAGE_KEY,
   mergeWithDefaults,
+  CONFIG_NUMERIC_MAX,
   loadUserConfig,
   saveUserConfig,
   applyConfigToGlobal,
@@ -33,6 +34,21 @@ describe("mergeWithDefaults - numeric validity", () => {
 
   it("rejects a negative value for a field without a declared minimum", () => {
     expect(mergeWithDefaults(QAL_CONFIG_DEFAULTS, { FULLTEXT_MAX_LENGTH: -5 }).FULLTEXT_MAX_LENGTH).toBe(10000);
+  });
+
+  it("rejects a value above the maximum and keeps the exact maximum", () => {
+    const over = mergeWithDefaults(QAL_CONFIG_DEFAULTS, { MAX_TAB_RESULTS: 9999, HISTORY_DAYS: 366 });
+    expect(over.MAX_TAB_RESULTS).toBe(5);
+    expect(over.HISTORY_DAYS).toBe(30);
+    const edge = mergeWithDefaults(QAL_CONFIG_DEFAULTS, { MAX_TAB_RESULTS: 50, HISTORY_DAYS: 365, LOADING_THRESHOLD_MS: 5000 });
+    expect(edge.MAX_TAB_RESULTS).toBe(50);
+    expect(edge.HISTORY_DAYS).toBe(365);
+    expect(edge.LOADING_THRESHOLD_MS).toBe(5000);
+  });
+
+  it("does not invent a maximum for keys the form does not limit", () => {
+    expect(CONFIG_NUMERIC_MAX.FOLDER_MAX_BOOKMARKS).toBeUndefined();
+    expect(mergeWithDefaults(QAL_CONFIG_DEFAULTS, { FOLDER_MAX_BOOKMARKS: 100000 }).FOLDER_MAX_BOOKMARKS).toBe(100000);
   });
 });
 
