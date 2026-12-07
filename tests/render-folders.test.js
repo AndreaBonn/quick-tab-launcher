@@ -156,10 +156,10 @@ describe("renderFolderView", () => {
       );
     });
 
-    it("names the last segment when no folder matches", () => {
-      const reply = makeReply({ matched: 0, groups: [], segments: ["design", "zzz"] });
-      renderFolderView(container, reply, "/design/zzz", -1);
-      expect(container.textContent).toBe("No folder contains \u00abzzz\u00bb");
+    it("names the whole typed path when no folder matches", () => {
+      const reply = makeReply({ matched: 0, groups: [], segments: ["color", "design"] });
+      renderFolderView(container, reply, "/color/design", -1);
+      expect(container.textContent).toBe("No folder contains \u00abcolor/design\u00bb");
     });
 
     it("names nothing when the reply carries no segments", () => {
