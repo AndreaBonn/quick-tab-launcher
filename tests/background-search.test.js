@@ -11,7 +11,7 @@ describe("bookmark folder paths", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("adds paths in result order and reads the tree for each search", async () => {
+  it("adds paths in result order and reads the tree once for repeated searches", async () => {
     const browserMock = createBrowserMock();
     const bookmarks = [
       { id: "b1", title: "First", url: "https://first.example" },
@@ -31,7 +31,76 @@ describe("bookmark folder paths", () => {
     ];
     expect(await globalThis.searchBookmarks("first")).toEqual(expected);
     expect(await globalThis.searchBookmarks("second")).toEqual(expected);
-    expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(2);
+    expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(1);
+  });
+
+  describe("folder index cache", () => {
+    const EVENTS = ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"];
+    function treeWith(title) {
+      return [{ id: "root", children: [{ id: "toolbar", title: "Toolbar", children: [
+        { id: "f1", title, children: [{ id: "b1", title: "One", url: "https://one.example" }] },
+      ] }] }];
+    }
+    function setupCache() {
+      const browserMock = createBrowserMock();
+      const listeners = {};
+      for (const name of EVENTS) {
+        browserMock.bookmarks[name] = { addListener: vi.fn((fn) => { listeners[name] = fn; }) };
+      }
+      browserMock.bookmarks.search.mockResolvedValue([{ id: "b1", title: "One", url: "https://one.example" }]);
+      browserMock.bookmarks.getTree = vi.fn().mockResolvedValue(treeWith("Design"));
+      loadBackground(browserMock);
+      Object.assign(globalThis, require("../src/bookmark-folders.js"));
+      return { browserMock, listeners };
+    }
+
+    it.each(EVENTS)("reads the tree again after %s", async (name) => {
+      const { browserMock, listeners } = setupCache();
+      expect((await globalThis.searchBookmarks("one"))[0].folderPath).toEqual(["Design"]);
+      browserMock.bookmarks.getTree.mockResolvedValue(treeWith("Renamed"));
+      expect((await globalThis.searchBookmarks("one"))[0].folderPath).toEqual(["Design"]);
+      listeners[name]();
+      expect((await globalThis.searchBookmarks("one"))[0].folderPath).toEqual(["Renamed"]);
+      expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(2);
+    });
+
+    it("shares the cached index with the folder search", async () => {
+      const { browserMock } = setupCache();
+      await globalThis.searchBookmarks("one");
+      const reply = await globalThis.searchBookmarkFolders("/design");
+      expect(reply.groups[0].path).toEqual(["Design"]);
+      expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not cache a failed read", async () => {
+      const { browserMock } = setupCache();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      browserMock.bookmarks.getTree.mockRejectedValueOnce(new Error("busy"));
+      expect(await globalThis.searchBookmarkFolders("/design")).toEqual({ error: "unavailable" });
+      expect((await globalThis.searchBookmarkFolders("/design")).groups[0].path).toEqual(["Design"]);
+      expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not keep a tree read that a change event overtook", async () => {
+      const { browserMock, listeners } = setupCache();
+      let release;
+      browserMock.bookmarks.getTree.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+      const pending = globalThis.searchBookmarks("one");
+      await Promise.resolve();
+      listeners.onChanged();
+      release(treeWith("Old"));
+      expect((await pending)[0].folderPath).toEqual(["Old"]);
+      expect((await globalThis.searchBookmarks("one"))[0].folderPath).toEqual(["Design"]);
+      expect(browserMock.bookmarks.getTree).toHaveBeenCalledTimes(2);
+    });
+
+    it("works when the browser lacks some bookmark events", async () => {
+      const browserMock = createBrowserMock();
+      browserMock.bookmarks.onCreated = { addListener: vi.fn() };
+      browserMock.bookmarks.getTree = vi.fn().mockResolvedValue(treeWith("Design"));
+      expect(() => loadBackground(browserMock)).not.toThrow();
+      expect(browserMock.bookmarks.onCreated.addListener).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("preserves bookmarks and warns when the tree cannot be read", async () => {

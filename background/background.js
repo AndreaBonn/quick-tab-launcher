@@ -1,4 +1,4 @@
-/* global searchBookmarkFolders, openBookmarks, handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab, isPrivilegedUrl, handleSearch, browser, QAL_CONFIG, QAL_CONFIG_DEFAULTS, loadUserConfig, mergeWithDefaults, applyConfigToGlobal, CONFIG_STORAGE_KEY, executeCommand, getRecentTabs, restoreSession, closeDomainTabs, closeDuplicateTabs, getDuplicateSummary, previewCommand, undoClose, getActiveTabState */
+/* global searchBookmarkFolders, watchBookmarkChanges, openBookmarks, handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab, isPrivilegedUrl, handleSearch, browser, QAL_CONFIG, QAL_CONFIG_DEFAULTS, loadUserConfig, mergeWithDefaults, applyConfigToGlobal, CONFIG_STORAGE_KEY, executeCommand, getRecentTabs, restoreSession, closeDomainTabs, closeDuplicateTabs, getDuplicateSummary, previewCommand, undoClose, getActiveTabState */
 
 const PRODUCT_NAME = "Quick Tab Launcher";
 const TOGGLE_COMMAND = "toggle-launcher";
@@ -35,6 +35,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 initConfig();
+watchBookmarkChanges();
 
 async function resolveCurrentTabId(sender) {
   if (sender.tab?.id) return sender.tab.id;
