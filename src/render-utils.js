@@ -2,6 +2,12 @@
 
 const FOLDER_PATH_SEPARATOR = " \u203A ";
 
+// A folder imported without a title has an empty name: show a placeholder
+// here at render time, so the data (and the search match) stay on the real title.
+function formatFolderPath(path) {
+  return path.map((name) => name || t("folders.untitled")).join(FOLDER_PATH_SEPARATOR);
+}
+
 const INITIAL_COLORS = [
   "#e06c75",
   "#e5c07b",
@@ -156,7 +162,7 @@ function createResultText(item, query) {
   container.append(titleEl, urlEl);
   if (Array.isArray(item.folderPath) && item.folderPath.length > 0) {
     const folderEl = createElement("span", "qal-result-folder");
-    folderEl.textContent = item.folderPath.join(FOLDER_PATH_SEPARATOR);
+    folderEl.textContent = formatFolderPath(item.folderPath);
     container.appendChild(folderEl);
   }
   return container;
@@ -241,6 +247,7 @@ function reindexItems(container) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     FOLDER_PATH_SEPARATOR,
+    formatFolderPath,
     createElement,
     appendIcon,
     createEnterHint,

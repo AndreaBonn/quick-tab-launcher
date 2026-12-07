@@ -161,3 +161,21 @@ describe("folder groups on a tree with direct bookmarks at two levels (R3, R4)",
     expect(matchFolders(index, ["docs"])).toEqual([]);
   });
 });
+
+describe("untitled folders keep their true (empty) title", () => {
+  const untitled = [{ id: "r", title: "", type: "folder", children: [
+    { id: "tb", title: "Toolbar", type: "folder", children: [
+      { id: "blank", title: "", type: "folder", children: [
+        { id: "b1", title: "B", type: "bookmark", url: "https://b.example" },
+      ] },
+    ] },
+  ] }];
+
+  it("does not match a search term against a placeholder text", () => {
+    const { matchFolders } = require("../src/bookmark-folders.js");
+    const index = buildFolderIndex(untitled);
+    expect(folderPathOf(index, "blank")).toEqual([""]);
+    expect(matchFolders(index, ["senza"]).map((n) => n.id)).toEqual([]);
+    expect(matchFolders(index, ["untitled"]).map((n) => n.id)).toEqual([]);
+  });
+});

@@ -1,11 +1,11 @@
-/* global createElement, createSection, createResultItem, setResultsRole, updateSelection, t, tCount, FOLDER_PATH_SEPARATOR */
+/* global createElement, createSection, createResultItem, setResultsRole, updateSelection, t, tCount, formatFolderPath */
 
 function createFolderGroup(group) {
   const folderGroup = createElement("div", "qal-folder-group");
   folderGroup.dataset.folderId = group.folderId;
   const header = createElement("div", "qal-folder-header");
   const label = createElement("span", "qal-folder-label");
-  label.textContent = group.path.join(FOLDER_PATH_SEPARATOR);
+  label.textContent = formatFolderPath(group.path);
   const count = createElement("span", "qal-folder-count");
   count.textContent = group.bookmarks.length;
   // Mouse-only like the per-domain close-all: the keyboard way is Alt+Enter.
