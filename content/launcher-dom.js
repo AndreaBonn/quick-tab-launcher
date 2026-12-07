@@ -17,8 +17,7 @@ function createLauncherInput() {
 function createLauncherSearch() {
   const searchContainer = createElement("div", "qal-search-container");
   const searchIcon = createElement("span", "qal-search-icon");
-  const lens = createIcon("search", 18);
-  if (lens) searchIcon.appendChild(lens);
+  searchIcon.appendChild(createIcon("search", 18));
   const input = createLauncherInput();
 
   const groupToggle = createElement("button", "qal-toggle qal-group-toggle");
@@ -32,8 +31,7 @@ function createLauncherSearch() {
   const settingsBtn = createElement("button", "qal-icon-btn");
   settingsBtn.type = "button";
   settingsBtn.dataset.qalAction = "open-options";
-  const gear = createIcon("gear");
-  if (gear) settingsBtn.appendChild(gear);
+  settingsBtn.appendChild(createIcon("gear"));
 
   searchContainer.append(
     searchIcon,

@@ -439,8 +439,7 @@ let i18nHasStoredChoice = false;
 const i18nChangeListeners = [];
 
 function t(key, params) {
-  const dict =
-    I18N_MESSAGES[i18nCurrentLocale] || I18N_MESSAGES[I18N_DEFAULT_LOCALE];
+  const dict = I18N_MESSAGES[i18nCurrentLocale];
   let message = dict[key];
   if (message === undefined) {
     return key;
@@ -465,8 +464,7 @@ function t(key, params) {
  * @returns {string}
  */
 function tCount(key, count, params = {}) {
-  const dict =
-    I18N_MESSAGES[i18nCurrentLocale] || I18N_MESSAGES[I18N_DEFAULT_LOCALE];
+  const dict = I18N_MESSAGES[i18nCurrentLocale];
   const singularKey = key + ".one";
   const useSingular = count === 1 && dict[singularKey] !== undefined;
   return t(useSingular ? singularKey : key, {
