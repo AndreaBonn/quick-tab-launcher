@@ -88,3 +88,28 @@ describe("folder matching", () => {
     expect(matchFolders(ordered, ["des", "color"]).map((node) => node.id)).toEqual(["first", "second"]);
   });
 });
+
+describe("folder groups", () => {
+  it("collects direct or recursive bookmarks once, in display order", () => {
+    const { collectFolderGroups } = require("../src/bookmark-folders.js");
+    const index = buildFolderIndex(tree);
+    const design = tree[0].children[0].children[2];
+    const color = design.children[0];
+    expect(collectFolderGroups(index, [design], { recursive: false, limit: 50 }))
+      .toEqual({ groups: [], hidden: 0 });
+    expect(collectFolderGroups(index, [design, color], { recursive: true, limit: 50 }))
+      .toEqual({ groups: [{ folderId: "color", path: ["Design", "Color"], bookmarks: [
+        { id: "nested", title: "Nested", url: "https://example.org" },
+      ] }], hidden: 0 });
+  });
+
+  it("cuts the total at the limit across groups and counts hidden bookmarks", () => {
+    const { collectFolderGroups } = require("../src/bookmark-folders.js");
+    const folders = Array.from({ length: 3 }, (_, group) => ({ id: `f${group}`, title: `F${group}`,
+      children: Array.from({ length: 30 }, (_, n) => ({ id: `${group}-${n}`, title: `${n}`, url: `https://${n}.example` })) }));
+    const index = buildFolderIndex([{ id: "root", children: folders }]);
+    const result = collectFolderGroups(index, folders, { recursive: false, limit: 50 });
+    expect(result.groups.map((group) => group.bookmarks.length)).toEqual([30, 20]);
+    expect(result.hidden).toBe(40);
+  });
+});

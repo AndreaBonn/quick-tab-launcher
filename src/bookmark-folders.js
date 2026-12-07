@@ -46,6 +46,31 @@ function matchFolders(index, segments) {
   return candidates;
 }
 
+function collectFolderGroups(index, folders, { recursive, limit }) {
+  const groups = [];
+  const seen = new Set();
+  let count = 0;
+  let hidden = 0;
+  function visit(folder) {
+    const bookmarks = [];
+    for (const child of folder.children || []) {
+      if (!child.url || child.type === "separator" || seen.has(child.id)) continue;
+      seen.add(child.id);
+      if (count >= limit) { hidden++; continue; }
+      bookmarks.push({ id: child.id, title: child.title, url: child.url });
+      count++;
+    }
+    if (bookmarks.length) groups.push({ folderId: folder.id, path: folderPathOf(index, folder.id), bookmarks });
+    if (recursive) {
+      for (const child of folder.children || []) {
+        if (!child.url && child.type !== "separator") visit(child);
+      }
+    }
+  }
+  for (const folder of folders) visit(folder);
+  return { groups, hidden };
+}
+
 function folderPathOf(index, id) {
   return [...(index.get(id) || [])];
 }
@@ -64,5 +89,5 @@ function parseFolderQuery(query) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { buildFolderIndex, folderPathOf, isFolderMode, parseFolderQuery, matchFolders };
+  module.exports = { buildFolderIndex, folderPathOf, isFolderMode, parseFolderQuery, matchFolders, collectFolderGroups };
 }
