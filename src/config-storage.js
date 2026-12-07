@@ -16,7 +16,7 @@ const QAL_CONFIG_DEFAULTS = {
   FULLTEXT_MAX_LENGTH: 10000,
 };
 
-// Smallest accepted value per numeric key; options.js reads its form minimums
+// Smallest accepted value per numeric key; options.js reads its form limits
 // from here. Keys not listed accept any integer >= 0.
 const CONFIG_NUMERIC_MIN = {
   MAX_TAB_RESULTS: 1,
@@ -27,10 +27,26 @@ const CONFIG_NUMERIC_MIN = {
   FOLDER_MAX_BOOKMARKS: 1,
 };
 
+// Largest accepted value per numeric key, the ones the options form enforces.
+// Keys not listed have no maximum.
+const CONFIG_NUMERIC_MAX = {
+  MAX_TAB_RESULTS: 50,
+  MAX_BOOKMARK_RESULTS: 50,
+  MAX_HISTORY_RESULTS: 50,
+  DEBOUNCE_MS: 2000,
+  HISTORY_DAYS: 365,
+  MIN_QUERY_LENGTH_EXTENDED: 10,
+  LOADING_THRESHOLD_MS: 5000,
+};
+
 function isValidConfigValue(key, value, defaultValue) {
   if (typeof value !== typeof defaultValue) return false;
   if (typeof value !== "number") return true;
-  return Number.isInteger(value) && value >= (CONFIG_NUMERIC_MIN[key] ?? 0);
+  return (
+    Number.isInteger(value) &&
+    value >= (CONFIG_NUMERIC_MIN[key] ?? 0) &&
+    value <= (CONFIG_NUMERIC_MAX[key] ?? Infinity)
+  );
 }
 
 /**
@@ -102,6 +118,7 @@ if (typeof module !== "undefined" && module.exports) {
     CONFIG_STORAGE_KEY,
     QAL_CONFIG_DEFAULTS,
     CONFIG_NUMERIC_MIN,
+    CONFIG_NUMERIC_MAX,
     mergeWithDefaults,
     loadUserConfig,
     saveUserConfig,
