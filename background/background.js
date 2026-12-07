@@ -172,7 +172,10 @@ const MESSAGE_ROUTES = {
   "open-bookmarks": (message, sender, sendResponse) => {
     openBookmarks(message.urls, sender.tab?.windowId)
       .then(sendResponse)
-      .catch(logRouteFailure("open-bookmarks"));
+      .catch((err) => {
+        logRouteFailure("open-bookmarks")(err);
+        sendResponse({ error: "unavailable" });
+      });
     return true;
   },
   navigate: (message, sender) => {

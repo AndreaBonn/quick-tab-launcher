@@ -156,6 +156,22 @@ describe("background message routes", () => {
 });
 
 describe("open-bookmarks route", () => {
+  it("answers with an error instead of leaving the caller waiting when opening fails", async () => {
+    const browserMock = createBrowserMock();
+    const { messageListener } = loadBackground(browserMock);
+    vi.stubGlobal("openBookmarks", vi.fn().mockRejectedValue(new Error("boom")));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const reply = vi.fn();
+      expect(messageListener({ action: "open-bookmarks", urls: ["https://example.com"] }, SENDER, reply)).toBe(true);
+      await vi.waitFor(() => expect(reply).toHaveBeenCalledWith({ error: "unavailable" }));
+      expect(console.warn).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("passes the sender window and returns the result asynchronously", async () => {
     const browserMock = createBrowserMock();
     const { messageListener } = loadBackground(browserMock);

@@ -127,6 +127,13 @@ describe("renderFolderView", () => {
       expect(container.textContent).toBe("No folder contains \u00abzzz\u00bb");
     });
 
+    it("names nothing when the reply carries no segments", () => {
+      renderFolderView(container, makeReply({ matched: 0, groups: [], segments: undefined }), "/", -1);
+      expect(container.textContent).toBe("No folder contains \u00ab\u00bb");
+      renderFolderView(container, makeReply({ matched: 0, groups: [], segments: ["x"] }), "/x", -1);
+      expect(container.textContent).toBe("No folder contains \u00abx\u00bb");
+    });
+
     it("shows a dedicated message when folders match but hold no bookmarks", () => {
       renderFolderView(container, makeReply({ groups: [], matched: 2 }), "/design", -1);
       expect(container.textContent).toContain("no bookmarks");
