@@ -16,6 +16,23 @@ const QAL_CONFIG_DEFAULTS = {
   FULLTEXT_MAX_LENGTH: 10000,
 };
 
+// Smallest accepted value per numeric key; options.js reads its form minimums
+// from here. Keys not listed accept any integer >= 0.
+const CONFIG_NUMERIC_MIN = {
+  MAX_TAB_RESULTS: 1,
+  MAX_BOOKMARK_RESULTS: 1,
+  MAX_HISTORY_RESULTS: 1,
+  HISTORY_DAYS: 1,
+  MIN_QUERY_LENGTH_EXTENDED: 1,
+  FOLDER_MAX_BOOKMARKS: 1,
+};
+
+function isValidConfigValue(key, value, defaultValue) {
+  if (typeof value !== typeof defaultValue) return false;
+  if (typeof value !== "number") return true;
+  return Number.isInteger(value) && value >= (CONFIG_NUMERIC_MIN[key] ?? 0);
+}
+
 /**
  * Merges userConfig into defaults, ignoring unknown keys.
  * Does not mutate the defaults object.
@@ -29,7 +46,7 @@ function mergeWithDefaults(defaults, userConfig) {
   for (const key of Object.keys(defaults)) {
     if (Object.prototype.hasOwnProperty.call(userConfig, key)) {
       const value = userConfig[key];
-      if (typeof value === typeof defaults[key]) {
+      if (isValidConfigValue(key, value, defaults[key])) {
         merged[key] = value;
       }
     }
@@ -84,6 +101,7 @@ if (typeof module !== "undefined" && module.exports) {
     applyConfigChange,
     CONFIG_STORAGE_KEY,
     QAL_CONFIG_DEFAULTS,
+    CONFIG_NUMERIC_MIN,
     mergeWithDefaults,
     loadUserConfig,
     saveUserConfig,
