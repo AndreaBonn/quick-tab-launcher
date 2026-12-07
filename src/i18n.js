@@ -6,7 +6,7 @@ const I18N_SUPPORTED_LOCALES = ["it", "en"];
 
 const I18N_MESSAGES = {
   it: {
-    "launcher.placeholder": "Cerca schede, segnalibri, cronologia o > azioni",
+    "launcher.placeholder": "Cerca, > azioni, / cartelle",
     "sections.tabs": "Schede aperte",
     "sections.bookmarks": "Segnalibri",
     "sections.history": "Cronologia",
@@ -222,7 +222,7 @@ const I18N_MESSAGES = {
       "Permesso non concesso: la ricerca sul web resta spenta.",
   },
   en: {
-    "launcher.placeholder": "Search tabs, bookmarks, history, or > actions",
+    "launcher.placeholder": "Find, > actions, / folders",
     "sections.tabs": "Open tabs",
     "sections.bookmarks": "Bookmarks",
     "sections.history": "History",

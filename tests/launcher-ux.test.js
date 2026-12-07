@@ -459,14 +459,14 @@ describe("language follows Firefox (L1)", () => {
   it("an English Firefox gets an English panel with nothing stored", async () => {
     const shadowRoot = await openIn("en-US");
     expect(shadowRoot.querySelector(".qal-input").placeholder).toBe(
-      "Search tabs, bookmarks, history, or > actions",
+      "Find, > actions, / folders",
     );
   });
 
   it("an explicit choice wins over Firefox's language", async () => {
     const shadowRoot = await openIn("en-US", { qal_locale: "it" });
     expect(shadowRoot.querySelector(".qal-input").placeholder).toContain(
-      "Cerca schede",
+      "Cerca, > azioni",
     );
   });
 });
