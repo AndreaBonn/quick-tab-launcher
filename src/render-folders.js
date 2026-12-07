@@ -41,7 +41,7 @@ function renderFolderEmptyState(container, reply) {
     renderFolderStatus(container, [t("folders.guide.intro"), t("folders.guide.recursive")]);
   } else if (!reply.matched) {
     const segments = reply.segments || [];
-    renderFolderStatus(container, [t("folders.noMatch", { term: segments[segments.length - 1] || "" })]);
+    renderFolderStatus(container, [t("folders.noMatch", { term: segments.join("/") })]);
   } else {
     renderFolderStatus(container, [t("folders.noBookmarks")]);
   }
