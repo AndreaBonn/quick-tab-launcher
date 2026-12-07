@@ -454,6 +454,18 @@ describe("launcher.js - grouped view toggle", () => {
     delete globalThis.browser;
   });
 
+  it("sends the same navigation for Enter and Alt+Enter on a search result", async () => {
+    messageListener({ action: "toggle" });
+    const input = shadowRoot.querySelector(".qal-input");
+    await typeAndFlush(input, "g");
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    const enter = browserMock.runtime.sendMessage.mock.calls.find(([msg]) => msg.action === "navigate")[0];
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true }));
+    const calls = browserMock.runtime.sendMessage.mock.calls.filter(([msg]) => msg.action === "navigate");
+    expect(enter).toEqual({ action: "navigate", type: "tab", tabId: 1 });
+    expect(calls.map(([msg]) => msg)).toEqual([enter, enter]);
+  });
+
   it("toggles grouped view with Alt+G", async () => {
     messageListener({ action: "toggle" });
     const input = shadowRoot.querySelector(".qal-input");
