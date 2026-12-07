@@ -28,13 +28,13 @@ async function panelRequestConfirm(context, item) {
   }
   view.clearPendingConfirm();
   state.pendingConfirmId = item.id;
-  panelAppendConfirm(context, affected);
+  panelAppendConfirm(context, tCount("confirm.closeTabs", affected));
 }
 
-function panelAppendConfirm({ state, elements }, affected) {
+function panelAppendConfirm({ state, elements }, message) {
   const row = elements.results.querySelector(`.qal-result-item[data-index="${state.selectedIndex}"]`);
   row?.classList.add("qal-has-confirm");
-  row?.appendChild(buildConfirmStrip(tCount("confirm.closeTabs", affected)));
+  row?.appendChild(buildConfirmStrip(message));
 }
 
 function panelNavigateTo(context, item, forceNewTab) {
@@ -184,5 +184,5 @@ function panelHandleKeydown(context, e) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { createPanelActions };
+  module.exports = { createPanelActions, panelAppendConfirm };
 }
