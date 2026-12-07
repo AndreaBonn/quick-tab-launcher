@@ -204,18 +204,10 @@ const MESSAGE_ROUTES = {
       .catch(logRouteFailure("get-recent-tabs"));
     return true;
   },
-  "get-active-tab-state": (_message, sender, sendResponse) => {
-    getActiveTabState(sender.tab)
-      .then(sendResponse)
-      .catch(logRouteFailure("get-active-tab-state"));
-    return true;
-  },
-  "preview-command": (message, _sender, sendResponse) => {
-    previewCommand(message.commandId)
-      .then(sendResponse)
-      .catch(logRouteFailure("preview-command"));
-    return true;
-  },
+  "get-active-tab-state": (_message, sender, sendResponse) =>
+    answerOrFail("get-active-tab-state", getActiveTabState(sender.tab), sendResponse),
+  "preview-command": (message, _sender, sendResponse) =>
+    answerOrFail("preview-command", previewCommand(message.commandId), sendResponse),
   "undo-close": (message, _sender, sendResponse) => {
     undoClose(message.count)
       .then(sendResponse)
@@ -258,12 +250,8 @@ const MESSAGE_ROUTES = {
       .catch(logRouteFailure("close-duplicates"));
     return true;
   },
-  "execute-command": (message, _sender, sendResponse) => {
-    executeCommand(message.commandId)
-      .then(sendResponse)
-      .catch(logRouteFailure("execute-command"));
-    return true;
-  },
+  "execute-command": (message, _sender, sendResponse) =>
+    answerOrFail("execute-command", executeCommand(message.commandId), sendResponse),
   "close-domain-tabs": (message, _sender, sendResponse) => {
     closeDomainTabs(message.domain)
       .then(sendResponse)

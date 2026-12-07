@@ -170,7 +170,9 @@ async function panelFetchRecentTabs({ state, elements, hooks, logPrefix }, prefe
 
 async function panelFetchActiveTabState({ state, hooks, logPrefix }) {
   try {
-    state.activeTabState = await browser.runtime.sendMessage({ action: "get-active-tab-state" });
+    const reply = await browser.runtime.sendMessage({ action: "get-active-tab-state" });
+    if (reply?.error) throw new Error(`get-active-tab-state replied ${reply.error}`);
+    state.activeTabState = reply;
   } catch (err) {
     state.activeTabState = null;
     console.warn(`${logPrefix}: tab state unavailable`, err);

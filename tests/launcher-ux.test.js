@@ -408,6 +408,18 @@ describe("outcome message after an action (C2)", () => {
     expect(slot.querySelector('[data-qal-action="undo"]')).toBeNull();
   });
 
+  it("says the action failed when the background replies { error }", async () => {
+    const { shadowRoot, input } = await openWith({
+      "execute-command": { error: "unavailable" },
+    });
+    await type(input, ">silenzia");
+    press(input, "Enter");
+    await settle();
+    expect(
+      shadowRoot.querySelector(".qal-page-toast-slot").textContent,
+    ).toContain("non è riuscita");
+  });
+
   it("says when the action failed", async () => {
     const { shadowRoot, input } = await openWith({
       "execute-command": { success: false, error: "x" },

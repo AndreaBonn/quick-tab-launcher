@@ -214,6 +214,16 @@ describe("panel controller", () => {
     expect(panel.hooks.afterNavigate).toHaveBeenCalledTimes(1);
   });
 
+  it("treats an { error } reply for the tab state like a rejected call", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const panel = setup({ "get-active-tab-state": { error: "unavailable" } });
+    panel.state.activeTabState = { muted: true, pinned: true };
+    await panel.controller.fetchActiveTabState();
+    expect(panel.state.activeTabState).toBeNull();
+    expect(warn).toHaveBeenCalledWith("Quick TAB Launcher: tab state unavailable", expect.anything());
+    expect(panel.hooks.onActiveTabState).toHaveBeenCalledOnce();
+  });
+
   it.each([
     [{ type: "tab", id: 3 }, false, { action: "navigate", type: "tab", tabId: 3 }],
     [{ type: "recent-active", id: 3 }, false, { action: "navigate", type: "tab", tabId: 3 }],
