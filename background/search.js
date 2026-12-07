@@ -103,17 +103,45 @@ async function searchTabs(query, currentWindowId) {
   return [...primaryResults, ...contentMatches].slice(0, QAL_CONFIG.MAX_TAB_RESULTS);
 }
 
+// The folder index is built once and reused until a bookmark event says the
+// tree changed (user decision: cache without a prior measurement). The
+// generation counter drops a tree read that an event overtook while in flight.
+const BOOKMARK_CHANGE_EVENTS = [
+  "onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded",
+];
+let cachedFolderIndex = null;
+let folderIndexGeneration = 0;
+
+function invalidateFolderIndex() {
+  folderIndexGeneration += 1;
+  cachedFolderIndex = null;
+}
+
+// Firefox does not implement every bookmarks event: missing ones are skipped.
+function watchBookmarkChanges() {
+  for (const name of BOOKMARK_CHANGE_EVENTS) {
+    browser.bookmarks[name]?.addListener(invalidateFolderIndex);
+  }
+}
+
+async function loadFolderIndex() {
+  if (cachedFolderIndex) return cachedFolderIndex;
+  const generation = folderIndexGeneration;
+  const index = buildFolderIndex(await browser.bookmarks.getTree());
+  if (generation === folderIndexGeneration) cachedFolderIndex = index;
+  return index;
+}
+
 async function searchBookmarks(query) {
   if (query.length < QAL_CONFIG.MIN_QUERY_LENGTH_EXTENDED) return [];
 
   const results = await browser.bookmarks.search(query);
-  let tree;
+  let folderIndex = null;
   try {
-    tree = await browser.bookmarks.getTree();
+    folderIndex = await loadFolderIndex();
   } catch (err) {
     console.warn("Quick TAB Launcher: bookmark tree unavailable", err);
   }
-  const folderIndex = tree ? buildFolderIndex(tree) : null;
   return results
     .filter((bm) => bm.url)
     .slice(0, QAL_CONFIG.MAX_BOOKMARK_RESULTS)
@@ -129,14 +157,13 @@ async function searchBookmarkFolders(query) {
   const parsed = typeof query === "string" ? parseFolderQuery(query) : null;
   const { recursive, segments } = parsed || { recursive: false, segments: [] };
   if (!segments.length) return { recursive, segments, matched: 0, groups: [], hidden: 0 };
-  let tree;
+  let index;
   try {
-    tree = await browser.bookmarks.getTree();
+    index = await loadFolderIndex();
   } catch (err) {
     console.warn("Quick TAB Launcher: bookmark tree unavailable", err);
     return { error: "unavailable" };
   }
-  const index = buildFolderIndex(tree);
   const folders = matchFolders(index, segments);
   const result = collectFolderGroups(index, folders, { recursive, limit: QAL_CONFIG.FOLDER_MAX_BOOKMARKS });
   for (const group of result.groups) {
@@ -171,6 +198,6 @@ async function searchHistory(query) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     handleSearch, filterTabsByTitleUrl, formatTabResult, extractTabContent,
-    fetchTabsContent, searchTabs, searchBookmarks, searchHistory, searchBookmarkFolders,
+    fetchTabsContent, searchTabs, searchBookmarks, searchHistory, watchBookmarkChanges, invalidateFolderIndex, loadFolderIndex, searchBookmarkFolders,
   };
 }

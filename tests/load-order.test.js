@@ -17,6 +17,7 @@ function browserForLoad() {
   browser.windows = { onFocusChanged: event() };
   browser.browserAction = { setTitle: vi.fn(async () => {}), onClicked: event() };
   browser.permissions = { contains: vi.fn(async () => false), onAdded: event(), onRemoved: event() };
+  browser.bookmarks = { onCreated: event(), onRemoved: event(), onChanged: event(), onMoved: event() };
   return browser;
 }
 
@@ -75,6 +76,7 @@ describe.each(POINTS)("%s loading contract", (point) => {
       } else {
         expect(window.browser.runtime.onMessage.addListener).toHaveBeenCalledTimes(1);
       }
+      expect(window.browser.bookmarks.onMoved.addListener).toHaveBeenCalledTimes(point === "background" ? 1 : 0);
       expect(errors).toEqual([]);
     } finally {
       window.close();
