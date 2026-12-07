@@ -36,6 +36,11 @@ describe("formatKey", () => {
 });
 
 describe("getFooterHints", () => {
+  it("preserves the ordered hint ids for each mode", () => {
+    expect(getFooterHints("recent", false).map((hint) => hint.id)).toEqual(["enter-go", "navigate", "actions", "help"]);
+    expect(getFooterHints("search", false).map((hint) => hint.id)).toEqual(["enter-open", "new-tab", "group", "help"]);
+    expect(getFooterHints("commands", false).map((hint) => hint.id)).toEqual(["enter-run", "navigate", "back"]);
+  });
   it("shows at most four hints per mode", () => {
     for (const mode of ["recent", "search", "commands"]) {
       const hints = getFooterHints(mode, false);
