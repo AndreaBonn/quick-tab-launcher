@@ -19,7 +19,7 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T14 Striscia di conferma con messaggio passato dal chiamante, comportamento comandi invariato | req: R12 I2 | livello: unit | dip: T1 | par: ok | rollback: revert
 - [x] T15 Contratto route open-bookmarks: ordine, background, finestra, saltati, tetto | req: R11 R14 | livello: integrazione | dip: T0 | par: contratto | rollback: revert
 - [x] T16 Alt+Invio apre il gruppo, conferma sopra soglia 10, annullamenti, toast (Sera: S4 si, nel ricorsivo apri tutti apre solo il gruppo-sottocartella mostrato) | req: R11 R12 R14 | livello: integrazione | dip: T10 T13 T14 T15 | par: seq | rollback: revert
-- [x] T17 Icona apri tutti nell'header del gruppo, click header resta collasso (Sera: S4 si, apre solo il gruppo mostrato) | req: R13 | livello: integrazione | dip: T16 T11 | par: seq | rollback: revert
+- [x] T17 Icona apri tutti nell'header del gruppo, click sul testo dell'header inerte (Sera: S4 si, apre solo il gruppo mostrato) | req: R13 | livello: integrazione | dip: T16 T11 | par: seq | rollback: revert
 - [x] T18 Indizio Alt+Invio nel set folders e nella lista completa | req: R15 | livello: unit | dip: T16 T13 | par: seq | rollback: revert
 - [x] T19 CLAUDE.md, gate finali, diff degli host vuoto | req: I5 I8 | livello: n/a | dip: T12 T17 T18 | par: seq | rollback: revert
 - [?] T20 Click-through in Firefox (overlay e popup) e a11y-gate a 375/1280 px (Sera: S5 si, web-ext run 10.x + Playwright; se l'ambiente non carica l'estensione la voce resta all'utente) (Q: harness Playwright fatto e verde, resta la prova nel Firefox vero con la checklist di MATTINA) | req: R1 R9 R11 R12 R13 | livello: e2e | dip: T19 | par: seq | rollback: n/a
