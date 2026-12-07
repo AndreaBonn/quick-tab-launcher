@@ -519,6 +519,28 @@ button.qal-hint:hover {
   opacity: 0.7;
 }
 
+.qal-folder-open-all {
+  opacity: 0;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--qal-text-secondary);
+  padding: 1px 5px;
+  border-radius: 3px;
+  transition:
+    opacity 0.1s,
+    background 0.1s;
+  line-height: 1;
+}
+
+.qal-folder-header:hover .qal-folder-open-all {
+  opacity: 1;
+}
+
+.qal-folder-open-all:hover {
+  background: var(--qal-hover);
+  color: var(--qal-text-primary);
+}
+
 .qal-folder-more {
   padding: 6px 16px 6px 28px;
   font-size: 11px;
