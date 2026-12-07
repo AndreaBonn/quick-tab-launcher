@@ -280,6 +280,15 @@
   text-overflow: ellipsis;
 }
 
+.qal-result-folder {
+  font-size: 11px;
+  color: var(--qal-text-secondary);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .qal-url-domain {
   color: var(--qal-text-primary);
 }

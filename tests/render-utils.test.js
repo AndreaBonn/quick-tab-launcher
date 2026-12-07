@@ -20,6 +20,7 @@ const {
   createInitialFavicon,
   createFavicon,
   createResultItem,
+  createResultText,
   createElement,
   createSectionHeader,
   updateSelection,
@@ -325,5 +326,39 @@ describe("createResultItem - badges in words", () => {
     );
     expect(el.querySelector(".qal-window-badge")).toBeNull();
     expect(el.querySelector(".qal-result-text")).not.toBeNull();
+  });
+});
+
+describe("createResultText folder line", () => {
+  it("bookmark row shows its folder path", () => {
+    const el = createResultText(
+      { title: "Page", url: "https://a.com", folderPath: ["Design", "Color"] },
+      "",
+    );
+    const line = el.querySelector(".qal-result-folder");
+    expect(line.textContent).toBe("Design › Color");
+  });
+
+  it("folder line is plain text, never markup", () => {
+    const el = createResultText(
+      { title: "P", url: "https://a.com", folderPath: ["<img src=x>"] },
+      "",
+    );
+    const line = el.querySelector(".qal-result-folder");
+    expect(line.querySelector("img")).toBeNull();
+    expect(line.textContent).toBe("<img src=x>");
+  });
+
+  it("row without folderPath has no folder line", () => {
+    const el = createResultText({ title: "P", url: "https://a.com" }, "");
+    expect(el.querySelector(".qal-result-folder")).toBeNull();
+  });
+
+  it("row with empty folderPath has no folder line", () => {
+    const el = createResultText(
+      { title: "P", url: "https://a.com", folderPath: [] },
+      "",
+    );
+    expect(el.querySelector(".qal-result-folder")).toBeNull();
   });
 });

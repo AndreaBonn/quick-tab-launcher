@@ -7,7 +7,7 @@ Verify specifico di ogni task in plan.md § Sub-task. Verify comune V: `npm test
 - [x] T2 src/bookmark-folders.js buildFolderIndex + folderPathOf, registrato nel background | req: R6 R10 | livello: unit | dip: T0 | par: ok | rollback: revert
 - [x] T3 searchBookmarks aggiunge folderPath da getTree, fallback senza percorso su errore | req: R10 I1 | livello: integrazione | dip: T2 | par: seq | rollback: revert
 - [ ] T4 Misura getTree e handleSearch su albero sintetico da 10k bookmark, soglia mediana 20 ms (Sera: S3 si, se sfora cache dell'albero invalidata dagli eventi bookmarks, con numeri prima/dopo) | req: R10 | livello: manuale | dip: T3 | par: seq | rollback: revert di T3
-- [ ] T5 Sottotitolo cartella nelle righe bookmark della ricerca normale + CSS | req: R10 | livello: unit | dip: T2 | par: ok | rollback: revert
+- [x] T5 Sottotitolo cartella nelle righe bookmark della ricerca normale + CSS | req: R10 | livello: unit | dip: T2 | par: ok | rollback: revert
 - [x] T6 parseFolderQuery + isFolderMode, modulo registrato in content script e popup.html | req: R1 | livello: unit | dip: T2 | par: ok | rollback: revert
 - [x] T7 matchFolders: prefisso prima, sottostringa, ordine albero, catena di percorso D6 | req: R2 R5 | livello: unit | dip: T6 | par: seq | rollback: revert
 - [x] T8 collectFolderGroups diretto/ricorsivo, dedup, limite FOLDER_MAX_BOOKMARKS | req: R3 R4 R6 R7 | livello: unit | dip: T7 | par: seq | rollback: revert

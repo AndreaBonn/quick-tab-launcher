@@ -152,6 +152,11 @@ function createResultText(item, query) {
   pathEl.innerHTML = fuzzyHighlightOrFallback(url.slice(domain.length), query);
   urlEl.append(domainEl, pathEl);
   container.append(titleEl, urlEl);
+  if (Array.isArray(item.folderPath) && item.folderPath.length > 0) {
+    const folderEl = createElement("span", "qal-result-folder");
+    folderEl.textContent = item.folderPath.join(" \u203A ");
+    container.appendChild(folderEl);
+  }
   return container;
 }
 
