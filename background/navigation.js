@@ -1,4 +1,4 @@
-/* global browser, isPrivilegedUrl */
+/* global browser, isPrivilegedUrl, QAL_CONFIG_DEFAULTS */
 
 async function handleNavigate(message, senderTabId) {
   try {
@@ -20,6 +20,27 @@ async function handleNavigate(message, senderTabId) {
   } catch (err) {
     console.log("Quick TAB Launcher: navigazione fallita", err.message);
   }
+}
+
+async function openBookmarks(urls, windowId) {
+  let opened = 0;
+  let skipped = Math.max(0, urls.length - QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS);
+  for (const url of urls.slice(0, QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS)) {
+    if (isPrivilegedUrl(url) || url.toLowerCase().startsWith("place:")) {
+      skipped++;
+      continue;
+    }
+    const properties = { url, active: false };
+    if (windowId !== undefined) properties.windowId = windowId;
+    try {
+      await browser.tabs.create(properties);
+      opened++;
+    } catch (err) {
+      console.warn("Quick TAB Launcher: bookmark not opened", err);
+      skipped++;
+    }
+  }
+  return { opened, skipped };
 }
 
 const WEB_SEARCH_PERMISSION = { permissions: ["search"] };
@@ -66,5 +87,5 @@ async function handleCloseTab(tabId) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab };
+  module.exports = { openBookmarks, handleNavigate, hasWebSearchPermission, runWebSearch, handleCloseTab };
 }
