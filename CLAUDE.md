@@ -19,17 +19,19 @@ npm run test:coverage # Coverage
 
 - `src/search-utils.js` - Logica pura condivisa (zero dipendenze browser), incl. isPrivilegedUrl, extractDomain
 - `src/fuzzy.js` - Fuzzy matching per ricerca (fuzzyMatch, fuzzyScore, highlightFuzzyMatch)
+- `src/bookmark-folders.js` - Logica pura delle cartelle: indice dell'albero, percorso, parsing di `/` e `//`, match per sottostringa, gruppi con limite (condiviso da background e pannello)
 - `src/commands.js` - Registry comandi per command palette (COMMANDS, filterCommands)
 - `src/render-utils.js` - Primitive DOM (elementi, favicon, riga risultato, selezione)
 - `src/render-views.js` - Viste: risultati flat/raggruppati, comandi, web search, recenti
 - `src/render-states.js` - Stati: empty, no-results con tip, loading, error
+- `src/render-folders.js` - Vista del folder mode: gruppi per cartella, icona apri tutti, nota dei nascosti, guida e stati vuoti
 - `src/panel-view.js` - Stato e operazioni DOM del pannello, condivise da launcher e popup
 - `src/panel-controller.js` + `src/panel-actions.js` - Ricerca, conferma, navigazione, tastiera condivise; le differenze launcher/popup passano dai 7 hook `PanelHooks` (mai if sul tipo di host, mai `document.querySelector`)
 - `src/config-storage.js` - Config defaults, merge, load/save, loadStoredConfig/applyConfigChange
 - `src/i18n.js` - i18n con dizionario inline (it/en); unica eccezione di dimensione, con tetto in eslint
 - `background/background.js` - Init e routing dei messaggi via tabella `MESSAGE_ROUTES`
-- `background/search.js` - Ricerca su tabs, bookmarks, history, full-text
-- `background/navigation.js` - Navigazione, web search, chiusura tab
+- `background/search.js` - Ricerca su tabs, bookmarks (con percorso cartella), history, full-text; ricerca per cartelle (`search-folders`)
+- `background/navigation.js` - Navigazione, web search, chiusura tab, apertura di un gruppo di bookmark (`open-bookmarks`)
 - `background/tab-commands.js` - Esecuzione comandi tab (close, mute, pin, sort, duplicates)
 - `content/launcher.js` - IIFE host del pannello in Shadow DOM closed
 - `content/launcher-dom.js` - Costruzione del DOM dell'overlay
@@ -42,6 +44,7 @@ npm run test:coverage # Coverage
 
 - Ricerca fuzzy multi-source (tabs, bookmarks, cronologia)
 - Command palette: prefisso `>` per comandi rapidi (close, mute, pin, sort, duplicates)
+- Ricerca per cartelle: `/term` contenuti diretti, `//term` ricorsivo, `/a/b` percorso; Alt+Invio o icona apre tutto il gruppo (conferma sopra 10)
 - Recent tabs: tab recenti e chiusi di recente mostrati all'apertura
 - Rilevamento e chiusura tab duplicati con banner
 - Vista raggruppata per dominio (Alt+G toggle)
@@ -73,3 +76,4 @@ npm run test:coverage # Coverage
 - `background.test.js` - Mock di `browser.*` API via `globalThis`
 - `launcher.test.js` - jsdom, Shadow DOM forzato open per ispezione, timer reali per debounce
 - `launcher-features.test.js` - Command mode, recent tabs, grouped view, duplicate banner
+- `bookmark-folders.test.js`, `render-folders.test.js`, `panel-open-all.test.js`, `hints-folders.test.js` - Folder mode: logica pura, vista, apri tutti, indizi
