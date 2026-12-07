@@ -334,4 +334,24 @@ describe("opening bookmark groups", () => {
     expect(browserMock.tabs.create).toHaveBeenCalledTimes(50);
     expect(browserMock.tabs.create).toHaveBeenCalledWith({ url: urls[0], active: false });
   });
+
+  it("opens nothing when the urls are not a list", async () => {
+    const browserMock = createBrowserMock();
+    loadBackground(browserMock);
+    const { openBookmarks } = require("../background/navigation.js");
+    expect(await openBookmarks(undefined, 4)).toEqual({ opened: 0, skipped: 0 });
+    expect(await openBookmarks("https://x.example", 4)).toEqual({ opened: 0, skipped: 0 });
+    expect(browserMock.tabs.create).not.toHaveBeenCalled();
+    expect(await openBookmarks(["https://x.example"], 4)).toEqual({ opened: 1, skipped: 0 });
+  });
+
+  it("skips entries that are not strings and keeps opening the rest", async () => {
+    const browserMock = createBrowserMock();
+    loadBackground(browserMock);
+    const { openBookmarks } = require("../background/navigation.js");
+    expect(await openBookmarks(["https://a.example", 5, null, "https://b.example"], 4))
+      .toEqual({ opened: 2, skipped: 2 });
+    expect(browserMock.tabs.create).toHaveBeenCalledTimes(2);
+    expect(browserMock.tabs.create).toHaveBeenLastCalledWith({ url: "https://b.example", active: false, windowId: 4 });
+  });
 });

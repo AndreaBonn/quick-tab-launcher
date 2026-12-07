@@ -22,11 +22,18 @@ async function handleNavigate(message, senderTabId) {
   }
 }
 
+// The list arrives from a content script message, so its shape is not trusted.
+function isOpenableBookmarkUrl(url) {
+  return typeof url === "string" && !isPrivilegedUrl(url) &&
+    !url.toLowerCase().startsWith("place:");
+}
+
 async function openBookmarks(urls, windowId) {
+  if (!Array.isArray(urls)) return { opened: 0, skipped: 0 };
   let opened = 0;
   let skipped = Math.max(0, urls.length - QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS);
   for (const url of urls.slice(0, QAL_CONFIG_DEFAULTS.FOLDER_MAX_BOOKMARKS)) {
-    if (isPrivilegedUrl(url) || url.toLowerCase().startsWith("place:")) {
+    if (!isOpenableBookmarkUrl(url)) {
       skipped++;
       continue;
     }
