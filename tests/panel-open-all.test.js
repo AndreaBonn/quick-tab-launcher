@@ -34,6 +34,9 @@ function key(panel, value, extra = {}) {
 }
 const altEnter = (panel) => key(panel, "Enter", { altKey: true });
 const opens = () => browser.runtime.sendMessage.mock.calls.map(([m]) => m).filter((m) => m.action === "open-bookmarks");
+function wire(panel) {
+  panel.elements.results.addEventListener("click", (e) => panel.controller.handleResultClick(e));
+}
 const toast = (panel) => panel.elements.toastSlot.textContent;
 
 describe("open all bookmarks of a folder group (Alt+Enter)", () => {
@@ -134,3 +137,62 @@ describe("open all bookmarks of a folder group (Alt+Enter)", () => {
   });
 });
 
+describe("open-all icon in the folder header", () => {
+  beforeEach(() => { vi.useFakeTimers(); setLocaleFromStorage("en"); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); document.body.replaceChildren(); delete globalThis.browser; });
+  const icons = (panel) => panel.elements.results.querySelectorAll(".qal-folder-open-all");
+  const press = (el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+  it("renders one hidden-from-AT icon per group with a descriptive title", async () => {
+    const panel = setup({ "search-folders": replyOf(2, 3) });
+    await showFolders(panel);
+    expect(icons(panel)).toHaveLength(2);
+    expect(icons(panel)[1].getAttribute("aria-hidden")).toBe("true");
+    expect(icons(panel)[1].title).toBe("Open all bookmarks in Folder 1");
+    expect(icons(panel)[1].closest(".qal-folder-header")).not.toBeNull();
+  });
+
+  it("opens a small group from its first row and moves the selection there", async () => {
+    const panel = setup({ "search-folders": replyOf(2, 3), "open-bookmarks": { opened: 3, skipped: 0 } });
+    await showFolders(panel);
+    wire(panel);
+    press(icons(panel)[1]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel.state.selectedIndex).toBe(2);
+    expect(opens()).toEqual([{ action: "open-bookmarks", urls: replyOf(2, 3).groups[1].bookmarks.map((b) => b.url) }]);
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: "navigate" }));
+  });
+
+  it("asks on the first click of a large group and opens on the second", async () => {
+    const panel = setup({ "search-folders": replyOf(11), "open-bookmarks": { opened: 11, skipped: 0 } });
+    await showFolders(panel);
+    wire(panel);
+    press(icons(panel)[0]);
+    expect(opens()).toHaveLength(0);
+    expect(panel.elements.results.querySelector(".qal-confirm")).not.toBeNull();
+    press(icons(panel)[0]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(opens()).toHaveLength(1);
+  });
+
+  it("keeps the current row when it already belongs to the clicked group", async () => {
+    const panel = setup({ "search-folders": replyOf(11) });
+    await showFolders(panel);
+    wire(panel);
+    key(panel, "ArrowDown");
+    press(icons(panel)[0]);
+    expect(panel.state.selectedIndex).toBe(1);
+    expect(panel.state.pendingConfirmId).toBe("open-folder:f0");
+  });
+
+  it("clicking the header text neither opens nor navigates", async () => {
+    const panel = setup({ "search-folders": replyOf(3) });
+    await showFolders(panel);
+    wire(panel);
+    browser.runtime.sendMessage.mockClear();
+    press(panel.elements.results.querySelector(".qal-folder-label"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalled();
+    expect(panel.state.pendingConfirmId).toBeNull();
+  });
+});

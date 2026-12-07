@@ -8,7 +8,12 @@ function createFolderGroup(group) {
   label.textContent = group.path.join(FOLDER_PATH_SEPARATOR);
   const count = createElement("span", "qal-folder-count");
   count.textContent = group.bookmarks.length;
-  header.append(label, count);
+  // Mouse-only like the per-domain close-all: the keyboard way is Alt+Enter.
+  const openAll = createElement("span", "qal-folder-open-all");
+  openAll.setAttribute("aria-hidden", "true");
+  openAll.textContent = "\u2197";
+  openAll.title = t("folders.openAll.title", { folder: label.textContent });
+  header.append(label, count, openAll);
   folderGroup.appendChild(header);
   return folderGroup;
 }

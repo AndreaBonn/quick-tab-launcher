@@ -153,6 +153,7 @@ const I18N_MESSAGES = {
     "folders.opened.one": "Aperto 1 segnalibro",
     "folders.openedSkipped": "Aperti {{count}} segnalibri, {{skipped}} non aperti",
     "folders.openedSkipped.one": "Aperto 1 segnalibro, {{skipped}} non aperti",
+    "folders.openAll.title": "Apri tutti i segnalibri di {{folder}}",
     "noResults.tipShorter":
       "Prova con meno parole o con una parte del nome del sito.",
     "noResults.tipFulltext":
@@ -363,6 +364,7 @@ const I18N_MESSAGES = {
     "folders.opened.one": "Opened 1 bookmark",
     "folders.openedSkipped": "Opened {{count}} bookmarks, {{skipped}} not opened",
     "folders.openedSkipped.one": "Opened 1 bookmark, {{skipped}} not opened",
+    "folders.openAll.title": "Open all bookmarks in {{folder}}",
     "noResults.tipShorter": "Try fewer words, or part of the site's name.",
     "noResults.tipFulltext": "The word may be in the text of an open page:",
     "noResults.enableFulltext": "search page text too",

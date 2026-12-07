@@ -117,7 +117,7 @@ async function panelUndoLastClose({ state, view, controller }) {
 }
 
 function panelHandleResultClick(context, e) {
-  if (panelHandleCloseClick(context, e)) return;
+  if (panelHandleCloseClick(context, e) || panelHandleOpenAllClick(context, e)) return;
   const { state, controller } = context;
   const domainHeader = e.target.closest(".qal-domain-header");
   if (domainHeader && !e.target.closest("button")) {
@@ -143,6 +143,19 @@ function panelHandleCloseClick({ controller }, e) {
   if (!domainCloseAll) return false;
   e.stopPropagation();
   controller.closeDomainTabsFromPanel(domainCloseAll.dataset.domain);
+  return true;
+}
+
+function panelHandleOpenAllClick({ state, view, controller }, e) {
+  const openAll = e.target.closest(".qal-folder-open-all");
+  if (!openAll) return false;
+  e.stopPropagation();
+  const group = openAll.closest(".qal-folder-group");
+  const selected = state.flatResults[state.selectedIndex];
+  if (selected?.folderId !== group.dataset.folderId) {
+    view.selectIndex(Number(group.querySelector(".qal-result-item")?.dataset.index));
+  }
+  controller.openFolderGroup();
   return true;
 }
 
